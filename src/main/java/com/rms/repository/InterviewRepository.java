@@ -23,6 +23,9 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     /** An interviewer's interviews within a range - used to detect double-booking. */
     List<Interview> findByInterviewerIdAndScheduledAtBetween(Long interviewerId, LocalDateTime start, LocalDateTime end);
 
+    /** Future interviews with a given status (e.g. upcoming SCHEDULED ones), earliest first. */
+    List<Interview> findByStatusAndScheduledAtAfterOrderByScheduledAtAsc(InterviewStatus status, LocalDateTime after);
+
     List<Interview> findByStatus(InterviewStatus status);
 
     /** Count by status - used by the analytics dashboard. */
