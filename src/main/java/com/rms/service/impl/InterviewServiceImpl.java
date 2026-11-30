@@ -15,17 +15,26 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
+/**
+ * Interview scheduling with these validation rules:
+ * 1. The interview date must be in the future.
+ * 2. An interviewer cannot be double-booked: the proposed [start, end) range must not
+ *    overlap any other SCHEDULED interview of the same interviewer.
+ * 3. Required fields (application, interviewer, date, mode, link/location) cannot be empty.
+ * 4. CANCELLED (and COMPLETED) interviews are not active: they never block a slot,
+ *    cannot be edited or cancelled again, and are excluded from upcoming interviews.
+ * 5. An interview must belong to a valid application that exists and is still open.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class InterviewServiceImpl implements InterviewService {
-
-    /** Assumed length of one interview slot, used for the double-booking check. */
-    static final long SLOT_MINUTES = 60;
 
     /** Applications in these states can no longer be interviewed. */
     private static final Set<ApplicationStatus> CLOSED_APPLICATION_STATUSES =
@@ -35,31 +44,29 @@ public class InterviewServiceImpl implements InterviewService {
     private static final Set<RoleType> INTERVIEWER_ROLES =
             EnumSet.of(RoleType.ROLE_RECRUITER, RoleType.ROLE_ADMIN);
 
+    private static final Pattern URL_PATTERN = Pattern.compile("^https?://\\S+$");
+    private static final DateTimeFormatter DISPLAY_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     private final InterviewRepository interviewRepository;
     private final ApplicationRepository applicationRepository;
     private final UserRepository userRepository;
 
     @Override
     public InterviewResponseDto scheduleInterview(InterviewRequestDto request) {
-        if (request.getApplicationId() == null) {
-            throw new InvalidRequestException("Application ID is required to schedule an interview");
-        }
+        validateRequiredFields(request, true);
 
-        Application application = applicationRepository.findByIdWithDetails(request.getApplicationId())
-                .orElseThrow(() -> new ResourceNotFoundException("Application not found with ID: " + request.getApplicationId()));
-
-        if (CLOSED_APPLICATION_STATUSES.contains(application.getStatus())) {
-            throw new InvalidRequestException("Cannot schedule an interview for an application that is " + application.getStatus());
-        }
-
+        Application application = findOpenApplication(request.getApplicationId());
         User interviewer = findInterviewer(request.getInterviewerId());
-        validateScheduleDetails(request);
-        ensureInterviewerIsFree(interviewer.getId(), request.getScheduledAt(), null);
+        int duration = resolveDuration(request.getDurationMinutes(), null);
+
+        validateScheduleDetails(request, duration);
+        ensureInterviewerIsFree(interviewer.getId(), request.getScheduledAt(), duration, null);
 
         Interview interview = Interview.builder()
                 .application(application)
                 .interviewer(interviewer)
                 .scheduledAt(request.getScheduledAt())
+                .durationMinutes(duration)
                 .mode(request.getMode())
                 .location(trimToNull(request.getLocation()))
                 .meetingLink(trimToNull(request.getMeetingLink()))
@@ -77,21 +84,28 @@ public class InterviewServiceImpl implements InterviewService {
     @Override
     public InterviewResponseDto updateInterview(Long interviewId, InterviewRequestDto request) {
         Interview interview = findInterview(interviewId);
+        ensureActive(interview, "updated");
+        validateRequiredFields(request, false);
 
-        if (interview.getStatus() != InterviewStatus.SCHEDULED) {
-            throw new InvalidRequestException("Only scheduled interviews can be updated. Current status: " + interview.getStatus());
-        }
         if (request.getApplicationId() != null
                 && !request.getApplicationId().equals(interview.getApplication().getId())) {
             throw new InvalidRequestException("An interview cannot be moved to a different application");
         }
+        // Rule 5: the application must still be open when the interview is changed.
+        if (CLOSED_APPLICATION_STATUSES.contains(interview.getApplication().getStatus())) {
+            throw new InvalidRequestException("Cannot update an interview for an application that is "
+                    + interview.getApplication().getStatus());
+        }
 
         User interviewer = findInterviewer(request.getInterviewerId());
-        validateScheduleDetails(request);
-        ensureInterviewerIsFree(interviewer.getId(), request.getScheduledAt(), interview.getId());
+        int duration = resolveDuration(request.getDurationMinutes(), interview.getDurationMinutes());
+
+        validateScheduleDetails(request, duration);
+        ensureInterviewerIsFree(interviewer.getId(), request.getScheduledAt(), duration, interview.getId());
 
         interview.setInterviewer(interviewer);
         interview.setScheduledAt(request.getScheduledAt());
+        interview.setDurationMinutes(duration);
         interview.setMode(request.getMode());
         interview.setLocation(trimToNull(request.getLocation()));
         interview.setMeetingLink(trimToNull(request.getMeetingLink()));
@@ -102,13 +116,22 @@ public class InterviewServiceImpl implements InterviewService {
     @Override
     public InterviewResponseDto cancelInterview(Long interviewId) {
         Interview interview = findInterview(interviewId);
-
-        if (interview.getStatus() != InterviewStatus.SCHEDULED) {
-            throw new InvalidRequestException("Only scheduled interviews can be cancelled. Current status: " + interview.getStatus());
-        }
+        ensureActive(interview, "cancelled");
 
         interview.setStatus(InterviewStatus.CANCELLED);
-        return mapToDto(interviewRepository.save(interview));
+        Interview saved = interviewRepository.save(interview);
+
+        // Rule 4: once its last active interview is cancelled, the application is no longer
+        // "interview scheduled" - move it back to SHORTLISTED.
+        Application application = interview.getApplication();
+        boolean hasOtherActive = interviewRepository.existsByApplicationIdAndStatusAndIdNot(
+                application.getId(), InterviewStatus.SCHEDULED, interview.getId());
+        if (!hasOtherActive && application.getStatus() == ApplicationStatus.INTERVIEW_SCHEDULED) {
+            application.setStatus(ApplicationStatus.SHORTLISTED);
+            applicationRepository.save(application);
+        }
+
+        return mapToDto(saved);
     }
 
     @Override
@@ -129,7 +152,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Override
     @Transactional(readOnly = true)
     public List<InterviewResponseDto> getInterviewsByApplication(Long applicationId) {
-        if (!applicationRepository.existsById(applicationId)) {
+        if (applicationId == null || !applicationRepository.existsById(applicationId)) {
             throw new ResourceNotFoundException("Application not found with ID: " + applicationId);
         }
         return interviewRepository.findByApplicationIdOrderByScheduledAtAsc(applicationId)
@@ -141,6 +164,7 @@ public class InterviewServiceImpl implements InterviewService {
     @Override
     @Transactional(readOnly = true)
     public List<InterviewResponseDto> getUpcomingInterviews() {
+        // Rule 4: only active (SCHEDULED) interviews count as upcoming.
         return interviewRepository
                 .findByStatusAndScheduledAtAfterOrderByScheduledAtAsc(InterviewStatus.SCHEDULED, LocalDateTime.now())
                 .stream()
@@ -148,11 +172,96 @@ public class InterviewServiceImpl implements InterviewService {
                 .toList();
     }
 
-    // ---------------------------------------------------------------- helpers
+    // ------------------------------------------------------------- validation
 
-    private Interview findInterview(Long interviewId) {
-        return interviewRepository.findById(interviewId)
-                .orElseThrow(() -> new ResourceNotFoundException("Interview not found with ID: " + interviewId));
+    /** Rule 3: required fields cannot be missing or blank. */
+    private void validateRequiredFields(InterviewRequestDto request, boolean creating) {
+        if (request == null) {
+            throw new InvalidRequestException("Interview details are required");
+        }
+        if (creating && request.getApplicationId() == null) {
+            throw new InvalidRequestException("Application ID is required to schedule an interview");
+        }
+        if (request.getInterviewerId() == null) {
+            throw new InvalidRequestException("Interviewer ID is required");
+        }
+        if (request.getScheduledAt() == null) {
+            throw new InvalidRequestException("Interview date and time is required");
+        }
+        if (request.getMode() == null) {
+            throw new InvalidRequestException("Interview mode (ONLINE or ONSITE) is required");
+        }
+    }
+
+    /** Rules 1 and 3: future date, valid duration, and mode-specific required fields. */
+    private void validateScheduleDetails(InterviewRequestDto request, int duration) {
+        if (!request.getScheduledAt().isAfter(LocalDateTime.now())) {
+            throw new InvalidRequestException("Interview must be scheduled in the future");
+        }
+        if (duration < Interview.MIN_DURATION_MINUTES || duration > Interview.MAX_DURATION_MINUTES) {
+            throw new InvalidRequestException("Interview duration must be between "
+                    + Interview.MIN_DURATION_MINUTES + " and " + Interview.MAX_DURATION_MINUTES + " minutes");
+        }
+
+        String link = trimToNull(request.getMeetingLink());
+        if (request.getMode() == InterviewMode.ONLINE) {
+            if (link == null) {
+                throw new InvalidRequestException("A meeting link is required for ONLINE interviews");
+            }
+            if (!URL_PATTERN.matcher(link).matches()) {
+                throw new InvalidRequestException("Meeting link must start with http:// or https://");
+            }
+        }
+        if (request.getMode() == InterviewMode.ONSITE && trimToNull(request.getLocation()) == null) {
+            throw new InvalidRequestException("A location is required for ONSITE interviews");
+        }
+    }
+
+    /**
+     * Rule 2: the proposed [start, end) range must not overlap any other SCHEDULED
+     * interview of the same interviewer. Two ranges overlap when
+     * existingStart < proposedEnd AND proposedStart < existingEnd.
+     * Back-to-back interviews (one ends exactly when the next starts) are allowed.
+     */
+    private void ensureInterviewerIsFree(Long interviewerId, LocalDateTime start, int duration, Long excludeInterviewId) {
+        LocalDateTime end = start.plusMinutes(duration);
+
+        // Any interview that could overlap must start after (start - longest possible interview)
+        // and before the proposed end.
+        LocalDateTime searchFrom = start.minusMinutes(Interview.MAX_DURATION_MINUTES);
+        LocalDateTime searchTo = end.minusNanos(1);
+
+        interviewRepository
+                .findByInterviewerIdAndStatusAndScheduledAtBetween(interviewerId, InterviewStatus.SCHEDULED, searchFrom, searchTo)
+                .stream()
+                .filter(existing -> !existing.getId().equals(excludeInterviewId))
+                .filter(existing -> existing.overlaps(start, end))
+                .findFirst()
+                .ifPresent(clash -> {
+                    throw new InvalidRequestException("The interviewer is already booked from "
+                            + clash.getScheduledAt().format(DISPLAY_FORMAT) + " to "
+                            + clash.getEndsAt().format(DISPLAY_FORMAT)
+                            + " (interview #" + clash.getId() + ")");
+                });
+    }
+
+    /** Rule 4: only active (SCHEDULED) interviews can be changed. */
+    private void ensureActive(Interview interview, String action) {
+        if (!interview.isActive()) {
+            throw new InvalidRequestException("Only scheduled interviews can be " + action
+                    + ". Current status: " + interview.getStatus());
+        }
+    }
+
+    /** Rule 5: the application must exist and must not be HIRED, REJECTED or WITHDRAWN. */
+    private Application findOpenApplication(Long applicationId) {
+        Application application = applicationRepository.findByIdWithDetails(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found with ID: " + applicationId));
+
+        if (CLOSED_APPLICATION_STATUSES.contains(application.getStatus())) {
+            throw new InvalidRequestException("Cannot schedule an interview for an application that is " + application.getStatus());
+        }
+        return application;
     }
 
     private User findInterviewer(Long interviewerId) {
@@ -164,37 +273,24 @@ public class InterviewServiceImpl implements InterviewService {
         if (!allowed) {
             throw new InvalidRequestException("User " + interviewer.getUsername() + " is not a recruiter or admin and cannot conduct interviews");
         }
+        if (!interviewer.isEnabled()) {
+            throw new InvalidRequestException("Interviewer account " + interviewer.getUsername() + " is disabled");
+        }
         return interviewer;
     }
 
-    private void validateScheduleDetails(InterviewRequestDto request) {
-        if (request.getScheduledAt() == null || !request.getScheduledAt().isAfter(LocalDateTime.now())) {
-            throw new InvalidRequestException("Interview must be scheduled in the future");
-        }
-        if (request.getMode() == InterviewMode.ONLINE && trimToNull(request.getMeetingLink()) == null) {
-            throw new InvalidRequestException("A meeting link is required for ONLINE interviews");
-        }
-        if (request.getMode() == InterviewMode.ONSITE && trimToNull(request.getLocation()) == null) {
-            throw new InvalidRequestException("A location is required for ONSITE interviews");
-        }
+    private Interview findInterview(Long interviewId) {
+        return interviewRepository.findById(interviewId)
+                .orElseThrow(() -> new ResourceNotFoundException("Interview not found with ID: " + interviewId));
     }
 
-    /**
-     * Rejects the request if the interviewer already has another SCHEDULED interview
-     * that overlaps the requested slot. excludeInterviewId lets an update ignore itself.
-     */
-    private void ensureInterviewerIsFree(Long interviewerId, LocalDateTime start, Long excludeInterviewId) {
-        LocalDateTime windowStart = start.minusMinutes(SLOT_MINUTES - 1);
-        LocalDateTime windowEnd = start.plusMinutes(SLOT_MINUTES - 1);
+    // ---------------------------------------------------------------- helpers
 
-        boolean clash = interviewRepository.findByInterviewerIdAndScheduledAtBetween(interviewerId, windowStart, windowEnd)
-                .stream()
-                .filter(i -> i.getStatus() == InterviewStatus.SCHEDULED)
-                .anyMatch(i -> !i.getId().equals(excludeInterviewId));
-
-        if (clash) {
-            throw new InvalidRequestException("The interviewer already has an interview scheduled around " + start);
+    private static int resolveDuration(Integer requested, Integer current) {
+        if (requested != null) {
+            return requested;
         }
+        return current != null ? current : Interview.DEFAULT_DURATION_MINUTES;
     }
 
     private static String trimToNull(String value) {
@@ -233,6 +329,8 @@ public class InterviewServiceImpl implements InterviewService {
                 .interviewerId(interviewer != null ? interviewer.getId() : null)
                 .interviewerFullName(fullName(interviewer))
                 .scheduledAt(i.getScheduledAt())
+                .durationMinutes(i.getDurationMinutes())
+                .endsAt(i.getEndsAt())
                 .mode(i.getMode())
                 .location(i.getLocation())
                 .meetingLink(i.getMeetingLink())

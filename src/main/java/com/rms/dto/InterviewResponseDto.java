@@ -26,6 +26,8 @@ public class InterviewResponseDto {
     private String interviewerFullName;
 
     private LocalDateTime scheduledAt;
+    private Integer durationMinutes;
+    private LocalDateTime endsAt;
     private InterviewMode mode;
     private String location;
     private String meetingLink;

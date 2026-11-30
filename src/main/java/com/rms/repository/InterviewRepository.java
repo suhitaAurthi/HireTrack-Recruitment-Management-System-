@@ -23,6 +23,17 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
     /** An interviewer's interviews within a range - used to detect double-booking. */
     List<Interview> findByInterviewerIdAndScheduledAtBetween(Long interviewerId, LocalDateTime start, LocalDateTime end);
 
+    /**
+     * An interviewer's interviews with a given status that START within a range.
+     * Used for overlap checking: the service passes a window wide enough to catch any
+     * interview whose time range could overlap the proposed one, then checks exact overlap.
+     */
+    List<Interview> findByInterviewerIdAndStatusAndScheduledAtBetween(
+            Long interviewerId, InterviewStatus status, LocalDateTime start, LocalDateTime end);
+
+    /** Does the application still have another interview with this status (excluding one)? */
+    boolean existsByApplicationIdAndStatusAndIdNot(Long applicationId, InterviewStatus status, Long excludeId);
+
     /** Future interviews with a given status (e.g. upcoming SCHEDULED ones), earliest first. */
     List<Interview> findByStatusAndScheduledAtAfterOrderByScheduledAtAsc(InterviewStatus status, LocalDateTime after);
 
