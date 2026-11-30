@@ -9,5 +9,6 @@ import java.util.List;
 @Repository
 public interface JobRepository extends JpaRepository<Job, Long> {
 
-    List<Job> findByActiveTrueOrderByCreatedAtDesc();
+    /** Vacancies that are both open and published, newest first. */
+    List<Job> findByActiveTrueAndPublishedTrueOrderByCreatedAtDesc();
 }

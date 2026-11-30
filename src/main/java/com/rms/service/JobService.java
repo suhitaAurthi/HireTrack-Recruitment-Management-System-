@@ -8,14 +8,22 @@ import java.util.Optional;
 
 public interface JobService {
 
+    /** New vacancies start unpublished, so they can be reviewed before candidates see them. */
     JobResponseDto createJob(JobRequestDto request);
 
-    /** Closed vacancies are only visible to recruiters and administrators. */
+    /** Closed and unpublished vacancies are only visible to recruiters and administrators. */
     JobResponseDto getJobById(Long jobId);
 
+    /** Vacancies that are open and published. */
     List<JobResponseDto> getActiveJobs();
 
     JobResponseDto updateJob(Long jobId, JobRequestDto request);
+
+    /** Makes an open vacancy visible to candidates. A closed vacancy cannot be published. */
+    JobResponseDto publishJob(Long jobId);
+
+    /** Hides a vacancy from candidates. Existing applications are kept. */
+    JobResponseDto unpublishJob(Long jobId);
 
     /**
      * Deletes a vacancy. A vacancy that already has applications is closed instead,

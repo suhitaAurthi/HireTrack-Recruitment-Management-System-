@@ -75,10 +75,22 @@ public class Job {
     @Column(nullable = false)
     private Boolean active = true;
 
+    // True by default so that vacancies saved before this column existed stay visible.
+    // JobService creates new vacancies unpublished.
+    @Builder.Default
+    @ColumnDefault("true")
+    @Column(nullable = false)
+    private Boolean published = true;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
+
+    /** Candidates may see and apply for a vacancy only while it is open and published. */
+    public boolean isVisibleToCandidates() {
+        return active && published;
+    }
 }

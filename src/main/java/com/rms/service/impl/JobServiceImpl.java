@@ -38,6 +38,7 @@ public class JobServiceImpl implements JobService {
 
         Job job = new Job();
         job.setActive(true);
+        job.setPublished(false);
         applyRequest(job, request);
 
         return mapToDto(jobRepository.save(job));
@@ -48,7 +49,7 @@ public class JobServiceImpl implements JobService {
     public JobResponseDto getJobById(Long jobId) {
         Job job = findJob(jobId);
 
-        if (!job.getActive() && !canManageJobs()) {
+        if (!job.isVisibleToCandidates() && !canManageJobs()) {
             throw jobNotFound(jobId);
         }
 
@@ -58,7 +59,7 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobResponseDto> getActiveJobs() {
-        return jobRepository.findByActiveTrueOrderByCreatedAtDesc()
+        return jobRepository.findByActiveTrueAndPublishedTrueOrderByCreatedAtDesc()
                 .stream()
                 .map(this::mapToDto)
                 .toList();
@@ -73,6 +74,26 @@ public class JobServiceImpl implements JobService {
             rejectPastDeadline(request.getApplicationDeadline());
         }
         applyRequest(job, request);
+
+        return mapToDto(jobRepository.save(job));
+    }
+
+    @Override
+    public JobResponseDto publishJob(Long jobId) {
+        Job job = findJob(jobId);
+
+        if (!job.getActive()) {
+            throw new InvalidRequestException("A closed vacancy cannot be published");
+        }
+        job.setPublished(true);
+
+        return mapToDto(jobRepository.save(job));
+    }
+
+    @Override
+    public JobResponseDto unpublishJob(Long jobId) {
+        Job job = findJob(jobId);
+        job.setPublished(false);
 
         return mapToDto(jobRepository.save(job));
     }
@@ -161,6 +182,7 @@ public class JobServiceImpl implements JobService {
                 // Copy while the transaction is open: the entity's set is loaded lazily.
                 .requiredSkills(new HashSet<>(job.getRequiredSkills()))
                 .active(job.getActive())
+                .published(job.getPublished())
                 .createdAt(job.getCreatedAt())
                 .build();
     }

@@ -61,6 +61,18 @@ class JobRepositoryTest {
         assertThat(reloaded.getApplicationDeadline()).isNull();
     }
 
+    @Test
+    @DisplayName("Should list only vacancies that are open and published")
+    void shouldFindOnlyOpenAndPublishedJobs() {
+        saveAndClear(jobBuilder().title("Visible").build());
+        saveAndClear(jobBuilder().title("Unpublished").published(false).build());
+        saveAndClear(jobBuilder().title("Closed").active(false).build());
+
+        assertThat(jobRepository.findByActiveTrueAndPublishedTrueOrderByCreatedAtDesc())
+                .extracting(Job::getTitle)
+                .containsExactly("Visible");
+    }
+
     private Job.JobBuilder jobBuilder() {
         return Job.builder()
                 .title("Backend Engineer")

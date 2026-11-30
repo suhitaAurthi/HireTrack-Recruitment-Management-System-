@@ -190,6 +190,42 @@ class JobControllerTest {
         verifyNoInteractions(jobService);
     }
 
+    @Test
+    @WithMockUser(roles = "RECRUITER")
+    @DisplayName("PUT /api/jobs/{id}/publish - Recruiter can publish a vacancy")
+    void shouldPublishJob() throws Exception {
+        when(jobService.publishJob(1L))
+                .thenReturn(JobResponseDto.builder().id(1L).published(true).build());
+
+        mockMvc.perform(put("/api/jobs/1/publish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.published").value(true));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("PUT /api/jobs/{id}/unpublish - Admin can unpublish a vacancy")
+    void shouldUnpublishJob() throws Exception {
+        when(jobService.unpublishJob(1L))
+                .thenReturn(JobResponseDto.builder().id(1L).published(false).build());
+
+        mockMvc.perform(put("/api/jobs/1/unpublish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.published").value(false));
+    }
+
+    @Test
+    @WithMockUser(roles = "CANDIDATE")
+    @DisplayName("PUT /api/jobs/{id}/publish and /unpublish - Candidate is forbidden")
+    void shouldForbidCandidatePublishing() throws Exception {
+        mockMvc.perform(put("/api/jobs/1/publish"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/jobs/1/unpublish"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(jobService);
+    }
+
     private String json(JobRequestDto request) throws Exception {
         return objectMapper.writeValueAsString(request);
     }
