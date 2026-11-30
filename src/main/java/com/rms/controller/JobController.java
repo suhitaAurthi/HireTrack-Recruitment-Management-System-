@@ -56,6 +56,18 @@ public class JobController {
         return ResponseEntity.ok(jobService.unpublishJob(id));
     }
 
+    @PutMapping("/{id}/close")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> closeJob(@PathVariable Long id) {
+        return ResponseEntity.ok(jobService.closeJob(id));
+    }
+
+    @PutMapping("/{id}/reopen")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> reopenJob(@PathVariable Long id) {
+        return ResponseEntity.ok(jobService.reopenJob(id));
+    }
+
     /** 204 when the vacancy was deleted; 200 with the vacancy when it was closed instead. */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")

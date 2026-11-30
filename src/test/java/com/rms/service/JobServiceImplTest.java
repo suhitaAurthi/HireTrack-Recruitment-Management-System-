@@ -237,6 +237,46 @@ class JobServiceImplTest {
                 .containsExactly("Backend Engineer");
     }
 
+    @Test
+    @DisplayName("Should close an open vacancy")
+    void shouldCloseJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(true)));
+        returnSavedJob();
+
+        assertThat(jobService.closeJob(1L).getActive()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Should reopen a closed vacancy as unpublished")
+    void shouldReopenClosedJobAsUnpublished() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(false)));
+        returnSavedJob();
+
+        JobResponseDto reopened = jobService.reopenJob(1L);
+
+        assertThat(reopened.getActive()).isTrue();
+        assertThat(reopened.getPublished()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Should refuse to reopen a vacancy that is already open")
+    void shouldNotReopenOpenJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(true)));
+
+        assertThatThrownBy(() -> jobService.reopenJob(1L))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(jobRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should fail to close a vacancy that does not exist")
+    void shouldThrowWhenClosingMissingJob() {
+        when(jobRepository.findById(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> jobService.closeJob(9L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
     private void returnSavedJob() {
         when(jobRepository.save(any(Job.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }

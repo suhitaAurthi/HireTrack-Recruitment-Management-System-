@@ -25,6 +25,12 @@ public interface JobService {
     /** Hides a vacancy from candidates. Existing applications are kept. */
     JobResponseDto unpublishJob(Long jobId);
 
+    /** Stops a vacancy from taking applications. Existing applications are kept. */
+    JobResponseDto closeJob(Long jobId);
+
+    /** Opens a closed vacancy again. It stays unpublished until it is published. */
+    JobResponseDto reopenJob(Long jobId);
+
     /**
      * Deletes a vacancy. A vacancy that already has applications is closed instead,
      * so that candidates keep their application history.

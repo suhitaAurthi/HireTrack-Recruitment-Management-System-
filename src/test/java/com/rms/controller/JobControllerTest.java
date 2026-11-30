@@ -226,6 +226,40 @@ class JobControllerTest {
         verifyNoInteractions(jobService);
     }
 
+    @Test
+    @WithMockUser(roles = "RECRUITER")
+    @DisplayName("PUT /api/jobs/{id}/close - Recruiter can close a vacancy")
+    void shouldCloseJob() throws Exception {
+        when(jobService.closeJob(1L)).thenReturn(response(false));
+
+        mockMvc.perform(put("/api/jobs/1/close"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("PUT /api/jobs/{id}/reopen - Admin can reopen a vacancy")
+    void shouldReopenJob() throws Exception {
+        when(jobService.reopenJob(1L)).thenReturn(response(true));
+
+        mockMvc.perform(put("/api/jobs/1/reopen"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    @WithMockUser(roles = "CANDIDATE")
+    @DisplayName("PUT /api/jobs/{id}/close and /reopen - Candidate is forbidden")
+    void shouldForbidCandidateClosingAndReopening() throws Exception {
+        mockMvc.perform(put("/api/jobs/1/close"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/jobs/1/reopen"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(jobService);
+    }
+
     private String json(JobRequestDto request) throws Exception {
         return objectMapper.writeValueAsString(request);
     }
