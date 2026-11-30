@@ -604,6 +604,7 @@
             </a>
 
             <div class="nav-actions">
+                <a href="/interview/list.html" class="btn-text" id="interviewNavLink" style="display: none;">Interviews</a>
                 <div class="user-identity">
                     <div class="avatar-circle" id="userInitial">U</div>
                     <span id="headerUserName">User</span>
@@ -1085,6 +1086,9 @@
                 const role = (user.roles && user.roles.length > 0) ? user.roles[0].replace('ROLE_', '') : 'CANDIDATE';
                 const roleBadge = document.getElementById('headerUserRole');
                 roleBadge.textContent = role;
+                if (role === 'ADMIN' || role === 'RECRUITER') {
+                    document.getElementById('interviewNavLink').style.display = 'inline-flex';
+                }
 
                 if (role === 'ADMIN') {
                     roleBadge.className = 'role-tag role-admin';
