@@ -1,6 +1,7 @@
 package com.rms.repository;
 
 import com.rms.entity.InterviewFeedback;
+import com.rms.entity.InterviewStatus;
 import com.rms.entity.Recommendation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -19,6 +20,9 @@ public interface InterviewFeedbackRepository extends JpaRepository<InterviewFeed
 
     /** All feedback for every interview round of one application. */
     List<InterviewFeedback> findByInterviewApplicationId(Long applicationId);
+
+    /** All feedback for interviews of a given job with a specific interview status (e.g. COMPLETED). */
+    List<InterviewFeedback> findByInterviewApplicationJobIdAndInterviewStatus(Long jobId, InterviewStatus status);
 
     List<InterviewFeedback> findByRecommendation(Recommendation recommendation);
 }
