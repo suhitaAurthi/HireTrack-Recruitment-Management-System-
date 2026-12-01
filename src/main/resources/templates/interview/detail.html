@@ -299,6 +299,7 @@
             </div>
 
             <div class="card-actions" id="actionButtonsRow">
+                <a href="#" id="btnFeedback" class="btn-action">Evaluate / Feedback</a>
                 <a href="#" id="btnEditInterview" class="btn-outline">Edit Schedule</a>
                 <button id="btnCancelInterview" class="btn-danger-outline" onclick="handleCancel()">Cancel Interview</button>
             </div>
@@ -366,8 +367,15 @@
                 linkVal.innerText = i.location || 'None provided';
             }
 
+            const btnFeedback = document.getElementById('btnFeedback');
             const btnEdit = document.getElementById('btnEditInterview');
             const btnCancel = document.getElementById('btnCancelInterview');
+            if (i.status === 'CANCELLED') {
+                btnFeedback.style.display = 'none';
+            } else {
+                btnFeedback.href = `/interview/feedback-form.html?interviewId=${i.id}`;
+                btnFeedback.innerText = i.status === 'COMPLETED' ? 'View / Edit Feedback' : 'Evaluate / Feedback';
+            }
             if (i.status === 'SCHEDULED') {
                 btnEdit.href = `/interview/form.html?id=${i.id}`;
             } else {
