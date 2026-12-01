@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
  * Evaluation recorded by the interviewer after an interview.
  *
  * Relationship: One-to-One with Interview (each interview has at most one feedback record).
- * Scores are on a 0-10 scale.
+ * Scores are on a 0-100 scale.
  */
 @Entity
 @Table(name = "interview_feedback")
@@ -34,17 +34,17 @@ public class InterviewFeedback {
     private Interview interview;
 
     @DecimalMin("0.0")
-    @DecimalMax("10.0")
+    @DecimalMax("100.0")
     @Column(name = "technical_score", nullable = false)
     private Double technicalScore;
 
     @DecimalMin("0.0")
-    @DecimalMax("10.0")
+    @DecimalMax("100.0")
     @Column(name = "communication_score", nullable = false)
     private Double communicationScore;
 
     @DecimalMin("0.0")
-    @DecimalMax("10.0")
+    @DecimalMax("100.0")
     @Column(name = "overall_score", nullable = false)
     private Double overallScore;
 
