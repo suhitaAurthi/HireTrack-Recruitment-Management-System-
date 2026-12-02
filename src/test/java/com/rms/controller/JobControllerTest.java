@@ -45,9 +45,20 @@ class JobControllerTest {
     @WithMockUser
     @DisplayName("GET /api/jobs/active - Authenticated users can list active vacancies")
     void shouldGetActiveJobs() throws Exception {
-        when(jobService.getActiveJobs()).thenReturn(List.of(response(true)));
+        when(jobService.searchActiveJobs(null)).thenReturn(List.of(response(true)));
 
         mockMvc.perform(get("/api/jobs/active"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Backend Engineer"));
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("GET /api/jobs/active?q= - Passes the title search to the service")
+    void shouldPassTitleSearchToService() throws Exception {
+        when(jobService.searchActiveJobs("java")).thenReturn(List.of(response(true)));
+
+        mockMvc.perform(get("/api/jobs/active").param("q", "java"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("Backend Engineer"));
     }

@@ -17,6 +17,13 @@ public interface JobService {
     /** Vacancies that are open, published and within their application deadline. */
     List<JobResponseDto> getActiveJobs();
 
+    /**
+     * The open vacancies whose title contains the query, ignoring case.
+     * The query is matched literally, so characters such as % or ( have no special meaning.
+     * A blank query returns every open vacancy.
+     */
+    List<JobResponseDto> searchActiveJobs(String titleQuery);
+
     JobResponseDto updateJob(Long jobId, JobRequestDto request);
 
     /** Makes an open vacancy visible to candidates. Closed or expired vacancies cannot be published. */

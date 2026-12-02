@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -59,8 +60,17 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobResponseDto> getActiveJobs() {
+        return searchActiveJobs(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobResponseDto> searchActiveJobs(String titleQuery) {
+        String needle = titleQuery == null ? "" : titleQuery.trim().toLowerCase(Locale.ROOT);
+
         return jobRepository.findOpenForApplications(LocalDate.now())
                 .stream()
+                .filter(job -> needle.isEmpty() || job.getTitle().toLowerCase(Locale.ROOT).contains(needle))
                 .map(this::mapToDto)
                 .toList();
     }

@@ -19,9 +19,11 @@ public class JobController {
 
     private final JobService jobService;
 
+    /** Open vacancies. Pass ?q=text to keep only those whose title contains the text. */
     @GetMapping("/active")
-    public ResponseEntity<List<JobResponseDto>> getActiveJobs() {
-        return ResponseEntity.ok(jobService.getActiveJobs());
+    public ResponseEntity<List<JobResponseDto>> getActiveJobs(
+            @RequestParam(name = "q", required = false) String titleQuery) {
+        return ResponseEntity.ok(jobService.searchActiveJobs(titleQuery));
     }
 
     @GetMapping("/{id}")

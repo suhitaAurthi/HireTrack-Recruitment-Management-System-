@@ -312,6 +312,44 @@ class JobServiceImplTest {
         return job;
     }
 
+    @Test
+    @DisplayName("Search: Should match the title ignoring case and surrounding spaces")
+    void shouldSearchTitleIgnoringCase() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(titled("Senior Java Engineer"), titled("DevOps Lead")));
+
+        assertThat(jobService.searchActiveJobs("  JAVA ")).extracting(JobResponseDto::getTitle)
+                .containsExactly("Senior Java Engineer");
+    }
+
+    @Test
+    @DisplayName("Search: A blank query should return every open vacancy")
+    void shouldReturnAllForBlankSearch() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(titled("Senior Java Engineer"), titled("DevOps Lead")));
+
+        assertThat(jobService.searchActiveJobs("   ")).hasSize(2);
+        assertThat(jobService.searchActiveJobs(null)).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Search: Special characters should be matched literally, not as patterns")
+    void shouldTreatSearchTextLiterally() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(titled("Engineer (Java)"), titled("Data Analyst")));
+
+        assertThat(jobService.searchActiveJobs("(java)")).extracting(JobResponseDto::getTitle)
+                .containsExactly("Engineer (Java)");
+        assertThat(jobService.searchActiveJobs("%")).isEmpty();
+        assertThat(jobService.searchActiveJobs(".*")).isEmpty();
+    }
+
+    private Job titled(String title) {
+        Job job = existingJob(true);
+        job.setTitle(title);
+        return job;
+    }
+
     private void returnSavedJob() {
         when(jobRepository.save(any(Job.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }
