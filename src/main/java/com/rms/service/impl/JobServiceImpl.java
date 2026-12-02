@@ -59,7 +59,7 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobResponseDto> getActiveJobs() {
-        return jobRepository.findByActiveTrueAndPublishedTrueOrderByCreatedAtDesc()
+        return jobRepository.findOpenForApplications(LocalDate.now())
                 .stream()
                 .map(this::mapToDto)
                 .toList();
@@ -84,6 +84,9 @@ public class JobServiceImpl implements JobService {
 
         if (!job.getActive()) {
             throw new InvalidRequestException("A closed vacancy cannot be published");
+        }
+        if (job.isDeadlinePassed()) {
+            throw new InvalidRequestException("Set a new application deadline before publishing this vacancy");
         }
         job.setPublished(true);
 

@@ -147,6 +147,23 @@ class ApplicationServiceImplTest {
     }
 
     @Test
+    @DisplayName("Deadline: Should reject an application after the vacancy's deadline")
+    void shouldRejectApplicationAfterDeadline() {
+        job.setApplicationDeadline(java.time.LocalDate.now().minusDays(1));
+        ApplicationApplyRequestDto request = ApplicationApplyRequestDto.builder()
+                .jobId(100L)
+                .build();
+
+        when(candidateProfileRepository.findByUserUsername("sarah_c")).thenReturn(Optional.of(candidateProfile));
+        when(jobRepository.findById(100L)).thenReturn(Optional.of(job));
+
+        assertThatThrownBy(() -> applicationService.applyForJob(request))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(applicationRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("Should throw ResourceNotFoundException when applying without candidate profile")
     void shouldThrowWhenCandidateProfileDoesNotExist() {
         ApplicationApplyRequestDto request = ApplicationApplyRequestDto.builder()

@@ -11,15 +11,15 @@ public interface JobService {
     /** New vacancies start unpublished, so they can be reviewed before candidates see them. */
     JobResponseDto createJob(JobRequestDto request);
 
-    /** Closed and unpublished vacancies are only visible to recruiters and administrators. */
+    /** Closed, unpublished and expired vacancies are only visible to recruiters and administrators. */
     JobResponseDto getJobById(Long jobId);
 
-    /** Vacancies that are open and published. */
+    /** Vacancies that are open, published and within their application deadline. */
     List<JobResponseDto> getActiveJobs();
 
     JobResponseDto updateJob(Long jobId, JobRequestDto request);
 
-    /** Makes an open vacancy visible to candidates. A closed vacancy cannot be published. */
+    /** Makes an open vacancy visible to candidates. Closed or expired vacancies cannot be published. */
     JobResponseDto publishJob(Long jobId);
 
     /** Hides a vacancy from candidates. Existing applications are kept. */

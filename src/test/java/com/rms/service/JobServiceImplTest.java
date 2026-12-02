@@ -229,7 +229,7 @@ class JobServiceImplTest {
     @Test
     @DisplayName("Should list the active vacancies")
     void shouldListActiveJobs() {
-        when(jobRepository.findByActiveTrueAndPublishedTrueOrderByCreatedAtDesc())
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
                 .thenReturn(List.of(existingJob(true)));
 
         assertThat(jobService.getActiveJobs())
@@ -275,6 +275,41 @@ class JobServiceImplTest {
 
         assertThatThrownBy(() -> jobService.closeJob(9L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Should hide an expired vacancy from candidates")
+    void shouldHideExpiredJobFromCandidate() {
+        signInAs("ROLE_CANDIDATE");
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(jobWithDeadline(LocalDate.now().minusDays(1))));
+
+        assertThatThrownBy(() -> jobService.getJobById(1L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Should still show a vacancy to candidates on its deadline day")
+    void shouldShowJobOnDeadlineDay() {
+        signInAs("ROLE_CANDIDATE");
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(jobWithDeadline(LocalDate.now())));
+
+        assertThat(jobService.getJobById(1L).getId()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("Should refuse to publish a vacancy whose deadline has passed")
+    void shouldNotPublishExpiredJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(jobWithDeadline(LocalDate.now().minusDays(1))));
+
+        assertThatThrownBy(() -> jobService.publishJob(1L))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(jobRepository, never()).save(any());
+    }
+
+    private Job jobWithDeadline(LocalDate deadline) {
+        Job job = existingJob(true);
+        job.setApplicationDeadline(deadline);
+        return job;
     }
 
     private void returnSavedJob() {

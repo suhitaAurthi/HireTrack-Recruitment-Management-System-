@@ -62,15 +62,18 @@ class JobRepositoryTest {
     }
 
     @Test
-    @DisplayName("Should list only vacancies that are open and published")
-    void shouldFindOnlyOpenAndPublishedJobs() {
-        saveAndClear(jobBuilder().title("Visible").build());
+    @DisplayName("Should list only vacancies that are open, published and not expired")
+    void shouldFindOnlyJobsOpenForApplications() {
+        LocalDate today = LocalDate.of(2030, 6, 15);
+        saveAndClear(jobBuilder().title("No deadline").build());
+        saveAndClear(jobBuilder().title("Due today").applicationDeadline(today).build());
+        saveAndClear(jobBuilder().title("Expired").applicationDeadline(today.minusDays(1)).build());
         saveAndClear(jobBuilder().title("Unpublished").published(false).build());
         saveAndClear(jobBuilder().title("Closed").active(false).build());
 
-        assertThat(jobRepository.findByActiveTrueAndPublishedTrueOrderByCreatedAtDesc())
+        assertThat(jobRepository.findOpenForApplications(today))
                 .extracting(Job::getTitle)
-                .containsExactly("Visible");
+                .containsExactlyInAnyOrder("No deadline", "Due today");
     }
 
     private Job.JobBuilder jobBuilder() {

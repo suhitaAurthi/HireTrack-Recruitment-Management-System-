@@ -89,8 +89,16 @@ public class Job {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    /** Candidates may see and apply for a vacancy only while it is open and published. */
+    /**
+     * Candidates may see and apply for a vacancy only while it is open, published
+     * and still within its application deadline.
+     */
     public boolean isVisibleToCandidates() {
-        return active && published;
+        return active && published && !isDeadlinePassed();
+    }
+
+    /** The deadline day itself still accepts applications. A vacancy without a deadline never expires. */
+    public boolean isDeadlinePassed() {
+        return applicationDeadline != null && applicationDeadline.isBefore(LocalDate.now());
     }
 }
