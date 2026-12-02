@@ -66,13 +66,36 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobResponseDto> searchActiveJobs(String titleQuery) {
-        String needle = titleQuery == null ? "" : titleQuery.trim().toLowerCase(Locale.ROOT);
+        return searchActiveJobs(titleQuery, null, null, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobResponseDto> searchActiveJobs(String titleQuery, String category, String location,
+                                                 String employmentType) {
+        String titleNeedle = normalizeFilter(titleQuery);
+        String categoryWanted = normalizeFilter(category);
+        String locationWanted = normalizeFilter(location);
+        String typeWanted = normalizeFilter(employmentType);
 
         return jobRepository.findOpenForApplications(LocalDate.now())
                 .stream()
-                .filter(job -> needle.isEmpty() || job.getTitle().toLowerCase(Locale.ROOT).contains(needle))
+                .filter(job -> titleNeedle == null
+                        || job.getTitle().toLowerCase(Locale.ROOT).contains(titleNeedle.toLowerCase(Locale.ROOT)))
+                .filter(job -> matchesExactly(job.getCategory(), categoryWanted))
+                .filter(job -> matchesExactly(job.getLocation(), locationWanted))
+                .filter(job -> matchesExactly(job.getEmploymentType(), typeWanted))
                 .map(this::mapToDto)
                 .toList();
+    }
+
+    /** Trims a filter value; blank or missing means "no filter". */
+    private String normalizeFilter(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private boolean matchesExactly(String actual, String wanted) {
+        return wanted == null || (actual != null && actual.trim().equalsIgnoreCase(wanted));
     }
 
     @Override

@@ -24,6 +24,13 @@ public interface JobService {
      */
     List<JobResponseDto> searchActiveJobs(String titleQuery);
 
+    /**
+     * Open vacancies matching every given condition. A null or blank condition is ignored.
+     * Title matches part of the title; category, location and employment type must match
+     * exactly, ignoring case.
+     */
+    List<JobResponseDto> searchActiveJobs(String titleQuery, String category, String location, String employmentType);
+
     JobResponseDto updateJob(Long jobId, JobRequestDto request);
 
     /** Makes an open vacancy visible to candidates. Closed or expired vacancies cannot be published. */
