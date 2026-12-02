@@ -35,6 +35,7 @@ class InterviewServiceImplTest {
     @Mock private InterviewRepository interviewRepository;
     @Mock private ApplicationRepository applicationRepository;
     @Mock private UserRepository userRepository;
+    @Mock private NotificationService notificationService;
 
     @InjectMocks private InterviewServiceImpl interviewService;
 
@@ -412,5 +413,68 @@ class InterviewServiceImplTest {
 
         assertThatThrownBy(() -> interviewService.getInterviewById(5L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    // ----------------------------------------- Notification event integration
+
+    @Nested
+    class NotificationIntegration {
+        @Test
+        void scheduleInterview_notifiesCandidate() {
+            stubValidApplicationAndInterviewer();
+            stubExistingScheduled();
+            stubSaveReturnsArgument();
+
+            interviewService.scheduleInterview(onlineRequest());
+
+            verify(notificationService).createNotification(
+                    eq(1L),
+                    argThat(msg -> msg.contains("Your interview has been scheduled") && msg.contains("Java Developer")),
+                    eq(NotificationType.INTERVIEW_SCHEDULED)
+            );
+        }
+
+        @Test
+        void updateInterview_notifiesCandidateOnlyWhenScheduleChanges() {
+            Interview existing = existingInterview(100L, tomorrow10am, 60, InterviewStatus.SCHEDULED);
+            when(interviewRepository.findById(100L)).thenReturn(Optional.of(existing));
+            when(userRepository.findById(2L)).thenReturn(Optional.of(recruiter));
+            stubExistingScheduled(existing);
+            stubSaveReturnsArgument();
+
+            // Updating with identical schedule details should NOT generate a reschedule notification
+            InterviewRequestDto sameSchedule = InterviewRequestDto.builder()
+                    .interviewerId(2L).scheduledAt(tomorrow10am).durationMinutes(60)
+                    .mode(InterviewMode.ONLINE).meetingLink("https://meet.example.com/old").build();
+            interviewService.updateInterview(100L, sameSchedule);
+            verifyNoInteractions(notificationService);
+
+            // Changing the scheduled time SHOULD generate a reschedule notification
+            InterviewRequestDto rescheduled = InterviewRequestDto.builder()
+                    .interviewerId(2L).scheduledAt(tomorrow10am.plusHours(2)).durationMinutes(60)
+                    .mode(InterviewMode.ONLINE).meetingLink("https://meet.example.com/old").build();
+            interviewService.updateInterview(100L, rescheduled);
+
+            verify(notificationService).createNotification(
+                    eq(1L),
+                    argThat(msg -> msg.contains("Your interview schedule has changed") && msg.contains("Java Developer")),
+                    eq(NotificationType.INTERVIEW_RESCHEDULED)
+            );
+        }
+
+        @Test
+        void cancelInterview_notifiesCandidate() {
+            Interview existing = existingInterview(100L, tomorrow10am, 60, InterviewStatus.SCHEDULED);
+            when(interviewRepository.findById(100L)).thenReturn(Optional.of(existing));
+            stubSaveReturnsArgument();
+
+            interviewService.cancelInterview(100L);
+
+            verify(notificationService).createNotification(
+                    eq(1L),
+                    argThat(msg -> msg.contains("Your interview has been cancelled") && msg.contains("Java Developer")),
+                    eq(NotificationType.INTERVIEW_CANCELLED)
+            );
+        }
     }
 }

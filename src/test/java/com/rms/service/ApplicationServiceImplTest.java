@@ -55,6 +55,9 @@ class ApplicationServiceImplTest {
     @Mock
     private CandidateStatusNotification candidateStatusNotification;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private ApplicationServiceImpl applicationService;
 
@@ -185,6 +188,41 @@ class ApplicationServiceImplTest {
 
         verify(candidateStatusNotification, times(1))
                 .notifyStatusChange(eq("sarah@hiretrack.com"), eq("Sarah"), eq("Staff Cloud Architect"), eq(ApplicationStatus.SHORTLISTED));
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    @DisplayName("Final decision (HIRED / REJECTED) persists a candidate notification only when status changes")
+    void shouldCreateInAppNotificationOnFinalDecisionOnly() {
+        Application existing = Application.builder()
+                .id(500L)
+                .candidateProfile(candidateProfile)
+                .job(job)
+                .status(ApplicationStatus.INTERVIEW_SCHEDULED)
+                .build();
+
+        when(applicationRepository.findByIdWithDetails(500L)).thenReturn(Optional.of(existing));
+        when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Transitioning to HIRED triggers a final decision notification
+        applicationService.updateApplicationStatus(500L, ApplicationStatusUpdateRequestDto.builder()
+                .status(ApplicationStatus.HIRED)
+                .recruiterNotes("Welcome aboard!")
+                .build());
+
+        verify(notificationService, times(1)).createNotification(
+                eq(1L),
+                argThat(msg -> msg.contains("Your application status has been updated") && msg.contains("HIRED")),
+                eq(NotificationType.APPLICATION_STATUS_CHANGED)
+        );
+
+        // Saving notes again while already HIRED does NOT create a duplicate notification
+        applicationService.updateApplicationStatus(500L, ApplicationStatusUpdateRequestDto.builder()
+                .status(ApplicationStatus.HIRED)
+                .recruiterNotes("Updated onboarding note")
+                .build());
+
+        verifyNoMoreInteractions(notificationService);
     }
 
     @Test
