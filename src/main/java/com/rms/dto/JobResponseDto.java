@@ -30,5 +30,6 @@ public class JobResponseDto {
     private Integer minExperienceYears;
     private Set<String> requiredSkills;
     private Boolean active;
+    private Boolean published;
     private LocalDateTime createdAt;
 }

@@ -38,6 +38,7 @@ public class JobServiceImpl implements JobService {
 
         Job job = new Job();
         job.setActive(true);
+        job.setPublished(false);
         applyRequest(job, request);
 
         return mapToDto(jobRepository.save(job));
@@ -48,7 +49,7 @@ public class JobServiceImpl implements JobService {
     public JobResponseDto getJobById(Long jobId) {
         Job job = findJob(jobId);
 
-        if (!job.getActive() && !canManageJobs()) {
+        if (!job.isVisibleToCandidates() && !canManageJobs()) {
             throw jobNotFound(jobId);
         }
 
@@ -58,7 +59,7 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobResponseDto> getActiveJobs() {
-        return jobRepository.findByActiveTrueOrderByCreatedAtDesc()
+        return jobRepository.findOpenForApplications(LocalDate.now())
                 .stream()
                 .map(this::mapToDto)
                 .toList();
@@ -78,16 +79,62 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
+    public JobResponseDto publishJob(Long jobId) {
+        Job job = findJob(jobId);
+
+        if (!job.getActive()) {
+            throw new InvalidRequestException("A closed vacancy cannot be published");
+        }
+        if (job.isDeadlinePassed()) {
+            throw new InvalidRequestException("Set a new application deadline before publishing this vacancy");
+        }
+        job.setPublished(true);
+
+        return mapToDto(jobRepository.save(job));
+    }
+
+    @Override
+    public JobResponseDto unpublishJob(Long jobId) {
+        Job job = findJob(jobId);
+        job.setPublished(false);
+
+        return mapToDto(jobRepository.save(job));
+    }
+
+    @Override
+    public JobResponseDto closeJob(Long jobId) {
+        return close(findJob(jobId));
+    }
+
+    @Override
+    public JobResponseDto reopenJob(Long jobId) {
+        Job job = findJob(jobId);
+
+        if (job.getActive()) {
+            throw new InvalidRequestException("Only a closed vacancy can be reopened");
+        }
+        job.setActive(true);
+        // Left unpublished so the recruiter can check the details before candidates see it again.
+        job.setPublished(false);
+
+        return mapToDto(jobRepository.save(job));
+    }
+
+    @Override
     public Optional<JobResponseDto> deleteJob(Long jobId) {
         Job job = findJob(jobId);
 
         if (applicationRepository.existsByJobId(jobId)) {
-            job.setActive(false);
-            return Optional.of(mapToDto(jobRepository.save(job)));
+            return Optional.of(close(job));
         }
 
         jobRepository.delete(job);
         return Optional.empty();
+    }
+
+    private JobResponseDto close(Job job) {
+        job.setActive(false);
+        return mapToDto(jobRepository.save(job));
     }
 
     private Job findJob(Long jobId) {
@@ -161,6 +208,7 @@ public class JobServiceImpl implements JobService {
                 // Copy while the transaction is open: the entity's set is loaded lazily.
                 .requiredSkills(new HashSet<>(job.getRequiredSkills()))
                 .active(job.getActive())
+                .published(job.getPublished())
                 .createdAt(job.getCreatedAt())
                 .build();
     }
