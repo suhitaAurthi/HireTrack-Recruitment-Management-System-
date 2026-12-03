@@ -476,5 +476,22 @@ class InterviewServiceImplTest {
                     eq(NotificationType.INTERVIEW_CANCELLED)
             );
         }
+
+        @Test
+        void notificationFailureDoesNotBreakInterviewScheduling() {
+            stubValidApplicationAndInterviewer();
+            stubExistingScheduled();
+            stubSaveReturnsArgument();
+            doThrow(new RuntimeException("Notification failure"))
+                    .when(notificationService).createNotification(anyLong(), anyString(), any());
+
+            InterviewResponseDto result = interviewService.scheduleInterview(onlineRequest());
+
+            assertThat(result.getId()).isEqualTo(100L);
+            assertThat(result.getStatus()).isEqualTo(InterviewStatus.SCHEDULED);
+            assertThat(application.getStatus()).isEqualTo(ApplicationStatus.INTERVIEW_SCHEDULED);
+            // Must use candidate User ID (1L), never CandidateProfile ID (10L)
+            verify(notificationService).createNotification(eq(1L), anyString(), eq(NotificationType.INTERVIEW_SCHEDULED));
+        }
     }
 }

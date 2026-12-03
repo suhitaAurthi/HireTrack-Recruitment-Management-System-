@@ -11,6 +11,8 @@ import com.rms.repository.UserRepository;
 import com.rms.service.InterviewService;
 import com.rms.service.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +39,8 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 @Transactional
 public class InterviewServiceImpl implements InterviewService {
+
+    private static final Logger log = LoggerFactory.getLogger(InterviewServiceImpl.class);
 
     /** Applications in these states can no longer be interviewed. */
     private static final Set<ApplicationStatus> CLOSED_APPLICATION_STATUSES =
@@ -330,18 +334,25 @@ public class InterviewServiceImpl implements InterviewService {
 
     // ---------------------------------------------------------------- helpers
 
+    /**
+     * Persists a candidate notification using the candidate's User ID (never CandidateProfile ID).
+     * Failures are logged and swallowed so notification errors never break interview workflows.
+     */
     private void notifyCandidate(Application application, String message, NotificationType type) {
-        if (application == null
+        if (notificationService == null
+                || application == null
                 || application.getCandidateProfile() == null
                 || application.getCandidateProfile().getUser() == null
                 || application.getCandidateProfile().getUser().getId() == null) {
             return;
         }
-        notificationService.createNotification(
-                application.getCandidateProfile().getUser().getId(),
-                message,
-                type
-        );
+        Long recipientUserId = application.getCandidateProfile().getUser().getId();
+        try {
+            notificationService.createNotification(recipientUserId, message, type);
+        } catch (RuntimeException ex) {
+            log.warn("Failed to persist {} notification for application {} (user {}): {}",
+                    type, application.getId(), recipientUserId, ex.getMessage());
+        }
     }
 
     private static String jobTitleOrDefault(Application application) {

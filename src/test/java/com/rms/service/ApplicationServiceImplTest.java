@@ -226,6 +226,31 @@ class ApplicationServiceImplTest {
     }
 
     @Test
+    @DisplayName("Integration resilience: notification failure never breaks application status update")
+    void shouldNotBreakApplicationStatusUpdateWhenNotificationFails() {
+        Application existing = Application.builder()
+                .id(500L)
+                .candidateProfile(candidateProfile)
+                .job(job)
+                .status(ApplicationStatus.INTERVIEW_SCHEDULED)
+                .build();
+
+        when(applicationRepository.findByIdWithDetails(500L)).thenReturn(Optional.of(existing));
+        when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        doThrow(new RuntimeException("Notification store temporarily unavailable"))
+                .when(notificationService).createNotification(anyLong(), anyString(), any());
+
+        ApplicationResponseDto response = applicationService.updateApplicationStatus(500L, ApplicationStatusUpdateRequestDto.builder()
+                .status(ApplicationStatus.REJECTED)
+                .recruiterNotes("Position filled.")
+                .build());
+
+        assertThat(response.getStatus()).isEqualTo(ApplicationStatus.REJECTED);
+        // Must have used candidateUser.getId() (1L), NEVER candidateProfile.getId() (10L)
+        verify(notificationService).createNotification(eq(1L), anyString(), eq(NotificationType.APPLICATION_STATUS_CHANGED));
+    }
+
+    @Test
     @DisplayName("Should reject updating an application that was withdrawn by candidate")
     void shouldRejectUpdatingWithdrawnApplication() {
         Application withdrawn = Application.builder()

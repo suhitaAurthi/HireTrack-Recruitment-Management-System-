@@ -15,6 +15,8 @@ import com.rms.repository.UserRepository;
 import com.rms.service.ApplicationService;
 import com.rms.service.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -29,6 +31,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Transactional
 public class ApplicationServiceImpl implements ApplicationService {
+
+    private static final Logger log = LoggerFactory.getLogger(ApplicationServiceImpl.class);
 
     /** Final hiring decision statuses that trigger a candidate decision notification. */
     private static final Set<ApplicationStatus> FINAL_DECISION_STATUSES =
@@ -134,12 +138,22 @@ public class ApplicationServiceImpl implements ApplicationService {
         candidateStatusNotification.notifyStatusChange(user.getEmail(), candidateName, updated.getJob().getTitle(), request.getStatus());
 
         if (FINAL_DECISION_STATUSES.contains(request.getStatus()) && previousStatus != request.getStatus()) {
-            String message = String.format(
-                    "Your application status has been updated for \"%s\": %s.",
-                    updated.getJob().getTitle(),
-                    request.getStatus()
-            );
-            notificationService.createNotification(user.getId(), message, NotificationType.APPLICATION_STATUS_CHANGED);
+            // Always resolve the candidate's User ID (never CandidateProfile ID) and isolate failures
+            // so notification issues can never break or roll back the application status update.
+            Long recipientUserId = user != null ? user.getId() : null;
+            if (recipientUserId != null && notificationService != null) {
+                String message = String.format(
+                        "Your application status has been updated for \"%s\": %s.",
+                        updated.getJob().getTitle(),
+                        request.getStatus()
+                );
+                try {
+                    notificationService.createNotification(recipientUserId, message, NotificationType.APPLICATION_STATUS_CHANGED);
+                } catch (RuntimeException ex) {
+                    log.warn("Failed to persist final-decision notification for application {} (user {}): {}",
+                            updated.getId(), recipientUserId, ex.getMessage());
+                }
+            }
         }
 
         return mapToDto(updated);
