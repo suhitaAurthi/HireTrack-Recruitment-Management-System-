@@ -1,6 +1,8 @@
 package com.rms.service.impl;
 
 import com.rms.dto.AnalyticsDashboardDto;
+import com.rms.dto.HiringFunnelReportDto;
+import com.rms.dto.HiringFunnelStageDto;
 import com.rms.dto.JobApplicationCountDto;
 import com.rms.entity.ApplicationStatus;
 import com.rms.entity.InterviewStatus;
@@ -20,10 +22,12 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Computes recruitment analytics metrics strictly via JPA repositories so
@@ -33,6 +37,31 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class AnalyticsServiceImpl implements AnalyticsService {
+
+    /** Statuses outside SHORTLISTED/INTERVIEW_SCHEDULED/HIRED whose applications may still have reached interview. */
+    private static final Set<ApplicationStatus> NON_SHORTLISTED_OR_TERMINAL = EnumSet.of(
+            ApplicationStatus.SUBMITTED,
+            ApplicationStatus.UNDER_REVIEW,
+            ApplicationStatus.REJECTED,
+            ApplicationStatus.WITHDRAWN
+    );
+
+    /** Statuses outside INTERVIEW_SCHEDULED/HIRED whose applications may still have an interview record. */
+    private static final Set<ApplicationStatus> NON_INTERVIEW_OR_HIRED = EnumSet.of(
+            ApplicationStatus.SUBMITTED,
+            ApplicationStatus.UNDER_REVIEW,
+            ApplicationStatus.SHORTLISTED,
+            ApplicationStatus.REJECTED,
+            ApplicationStatus.WITHDRAWN
+    );
+
+    private static final List<String> FUNNEL_TRANSITION_RULES = List.of(
+            "Applied: all submitted applications across every status.",
+            "Shortlisted: applications currently in SHORTLISTED, INTERVIEW_SCHEDULED, or HIRED, plus any application in another status that reached an interview.",
+            "Interview: applications currently in INTERVIEW_SCHEDULED or HIRED, plus any application in another status that has at least one interview record.",
+            "Selected: applications currently marked HIRED.",
+            "Rejected & Withdrawn: tracked separately as terminal drop-off outcomes."
+    );
 
     private final JobRepository jobRepository;
     private final ApplicationRepository applicationRepository;
@@ -46,6 +75,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
             interviewsByStatus.put(status.name(), interviewRepository.countByStatus(status));
         }
 
+        HiringFunnelReportDto funnelReport = getHiringFunnelReport();
+
         return AnalyticsDashboardDto.builder()
                 .totalJobs(getTotalJobs())
                 .totalApplications(getTotalApplications())
@@ -55,7 +86,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 .averageInterviewScore(getAverageInterviewScore())
                 .completedEvaluationsCount(interviewFeedbackRepository.countByInterviewStatus(InterviewStatus.COMPLETED))
                 .applicationsPerJob(getApplicationsPerJob())
-                .hiringFunnel(getHiringFunnel())
+                .hiringFunnel(funnelReport.getStatusCounts())
+                .hiringFunnelReport(funnelReport)
                 .interviewsByStatus(interviewsByStatus)
                 .build();
     }
@@ -119,6 +151,68 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         }
 
         return funnel;
+    }
+
+    @Override
+    public HiringFunnelReportDto getHiringFunnelReport() {
+        Map<String, Long> statusCounts = getHiringFunnel();
+
+        long submitted = statusCounts.getOrDefault(ApplicationStatus.SUBMITTED.name(), 0L);
+        long underReview = statusCounts.getOrDefault(ApplicationStatus.UNDER_REVIEW.name(), 0L);
+        long shortlisted = statusCounts.getOrDefault(ApplicationStatus.SHORTLISTED.name(), 0L);
+        long interviewScheduled = statusCounts.getOrDefault(ApplicationStatus.INTERVIEW_SCHEDULED.name(), 0L);
+        long hired = statusCounts.getOrDefault(ApplicationStatus.HIRED.name(), 0L);
+        long rejected = statusCounts.getOrDefault(ApplicationStatus.REJECTED.name(), 0L);
+        long withdrawn = statusCounts.getOrDefault(ApplicationStatus.WITHDRAWN.name(), 0L);
+
+        long totalApplied = submitted + underReview + shortlisted + interviewScheduled + hired + rejected + withdrawn;
+
+        // Applications that reached an interview even though their current status moved elsewhere
+        // (e.g. rejected after interviewing, or reverted to shortlisted when a round was cancelled).
+        long interviewedOutsideShortlisted = interviewRepository
+                .countDistinctApplicationsWithInterviewAndStatusIn(NON_SHORTLISTED_OR_TERMINAL);
+        long interviewedOutsideInterviewOrHired = interviewRepository
+                .countDistinctApplicationsWithInterviewAndStatusIn(NON_INTERVIEW_OR_HIRED);
+
+        long reachedApplied = totalApplied;
+        long reachedShortlisted = shortlisted + interviewScheduled + hired + interviewedOutsideShortlisted;
+        long reachedInterview = interviewScheduled + hired + interviewedOutsideInterviewOrHired;
+        long reachedSelected = hired;
+
+        List<HiringFunnelStageDto> stages = List.of(
+                buildStage("Applied", reachedApplied, submitted + underReview, reachedApplied, reachedApplied),
+                buildStage("Shortlisted", reachedShortlisted, shortlisted, reachedApplied, reachedApplied),
+                buildStage("Interview", reachedInterview, interviewScheduled, reachedApplied, reachedShortlisted),
+                buildStage("Selected", reachedSelected, hired, reachedApplied, reachedInterview)
+        );
+
+        return HiringFunnelReportDto.builder()
+                .stages(stages)
+                .rejectedCount(rejected)
+                .rejectedPercentage(percent(rejected, reachedApplied))
+                .withdrawnCount(withdrawn)
+                .withdrawnPercentage(percent(withdrawn, reachedApplied))
+                .statusCounts(statusCounts)
+                .transitionRules(FUNNEL_TRANSITION_RULES)
+                .build();
+    }
+
+    private HiringFunnelStageDto buildStage(String name, long reachedCount, long currentStatusCount,
+                                            long totalApplied, long previousStageCount) {
+        return HiringFunnelStageDto.builder()
+                .stage(name)
+                .reachedCount(reachedCount)
+                .currentStatusCount(currentStatusCount)
+                .percentageOfApplied(percent(reachedCount, totalApplied))
+                .conversionFromPrevious(percent(reachedCount, previousStageCount))
+                .build();
+    }
+
+    private static double percent(long part, long whole) {
+        if (whole <= 0) {
+            return 0.0;
+        }
+        return Math.round((part * 1000.0) / whole) / 10.0;
     }
 
     @Override

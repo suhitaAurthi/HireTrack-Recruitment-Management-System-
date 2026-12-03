@@ -1,6 +1,7 @@
 package com.rms.service;
 
 import com.rms.dto.AnalyticsDashboardDto;
+import com.rms.dto.HiringFunnelReportDto;
 import com.rms.dto.JobApplicationCountDto;
 
 import java.util.List;
@@ -21,7 +22,11 @@ public interface AnalyticsService {
 
     List<JobApplicationCountDto> getApplicationsPerJob();
 
+    /** Raw application counts grouped by current ApplicationStatus. */
     Map<String, Long> getHiringFunnel();
+
+    /** True sequential hiring funnel with reached-stage counts, conversion rates, and status counts. */
+    HiringFunnelReportDto getHiringFunnelReport();
 
     long getInterviewsThisWeek();
 

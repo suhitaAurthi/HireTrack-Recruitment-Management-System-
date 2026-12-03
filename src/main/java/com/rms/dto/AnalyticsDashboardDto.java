@@ -32,8 +32,11 @@ public class AnalyticsDashboardDto {
     /** Applications grouped by job, sorted by application count descending. */
     private List<JobApplicationCountDto> applicationsPerJob;
 
-    /** Hiring funnel: application counts ordered across every ApplicationStatus stage. */
+    /** Hiring funnel: raw application counts ordered across every ApplicationStatus stage. */
     private Map<String, Long> hiringFunnel;
+
+    /** True sequential hiring funnel with reached-stage counts and conversion percentages. */
+    private HiringFunnelReportDto hiringFunnelReport;
 
     /** Interview breakdown across InterviewStatus values (SCHEDULED, COMPLETED, CANCELLED). */
     private Map<String, Long> interviewsByStatus;

@@ -1,6 +1,8 @@
 package com.rms.service;
 
 import com.rms.dto.AnalyticsDashboardDto;
+import com.rms.dto.HiringFunnelReportDto;
+import com.rms.dto.HiringFunnelStageDto;
 import com.rms.dto.JobApplicationCountDto;
 import com.rms.entity.ApplicationStatus;
 import com.rms.entity.InterviewStatus;
@@ -68,6 +70,7 @@ class AnalyticsServiceImplTest {
                 new Object[]{ApplicationStatus.INTERVIEW_SCHEDULED, 2L},
                 new Object[]{ApplicationStatus.HIRED, 2L}
         ));
+        when(interviewRepository.countDistinctApplicationsWithInterviewAndStatusIn(any())).thenReturn(0L);
 
         AnalyticsDashboardDto dashboard = analyticsService.getDashboardAnalytics();
 
@@ -127,5 +130,76 @@ class AnalyticsServiceImplTest {
                 .thenReturn(null);
 
         assertThat(analyticsService.getAverageInterviewScore()).isNull();
+    }
+
+    @Test
+    void getHiringFunnelReport_calculatesTrueReachedStageCountsAndConversions() {
+        // 15 total applications:
+        // 3 SUBMITTED, 2 UNDER_REVIEW, 2 SHORTLISTED (1 had interview), 2 INTERVIEW_SCHEDULED,
+        // 2 HIRED, 3 REJECTED (2 rejected after interview, 1 before), 1 WITHDRAWN (0 interviews).
+        when(applicationRepository.countApplicationsByStatus()).thenReturn(List.of(
+                new Object[]{ApplicationStatus.SUBMITTED, 3L},
+                new Object[]{ApplicationStatus.UNDER_REVIEW, 2L},
+                new Object[]{ApplicationStatus.SHORTLISTED, 2L},
+                new Object[]{ApplicationStatus.INTERVIEW_SCHEDULED, 2L},
+                new Object[]{ApplicationStatus.HIRED, 2L},
+                new Object[]{ApplicationStatus.REJECTED, 3L},
+                new Object[]{ApplicationStatus.WITHDRAWN, 1L}
+        ));
+        // 2 applications outside SHORTLISTED/INTERVIEW/HIRED had an interview (the 2 rejected post-interview)
+        // 3 applications outside INTERVIEW/HIRED had an interview (those 2 + 1 currently SHORTLISTED)
+        when(interviewRepository.countDistinctApplicationsWithInterviewAndStatusIn(any()))
+                .thenReturn(2L, 3L);
+
+        HiringFunnelReportDto report = analyticsService.getHiringFunnelReport();
+
+        assertThat(report.getStages()).hasSize(4);
+
+        HiringFunnelStageDto applied = report.getStages().get(0);
+        HiringFunnelStageDto shortlisted = report.getStages().get(1);
+        HiringFunnelStageDto interview = report.getStages().get(2);
+        HiringFunnelStageDto selected = report.getStages().get(3);
+
+        // Strictly monotonic reached counts: 15 >= 8 >= 7 >= 2
+        assertThat(applied.getStage()).isEqualTo("Applied");
+        assertThat(applied.getReachedCount()).isEqualTo(15L);
+        assertThat(applied.getPercentageOfApplied()).isEqualTo(100.0);
+
+        assertThat(shortlisted.getStage()).isEqualTo("Shortlisted");
+        assertThat(shortlisted.getReachedCount()).isEqualTo(8L);
+        assertThat(shortlisted.getCurrentStatusCount()).isEqualTo(2L);
+        assertThat(shortlisted.getConversionFromPrevious()).isEqualTo(53.3);
+
+        assertThat(interview.getStage()).isEqualTo("Interview");
+        assertThat(interview.getReachedCount()).isEqualTo(7L);
+        assertThat(interview.getCurrentStatusCount()).isEqualTo(2L);
+        assertThat(interview.getConversionFromPrevious()).isEqualTo(87.5);
+
+        assertThat(selected.getStage()).isEqualTo("Selected");
+        assertThat(selected.getReachedCount()).isEqualTo(2L);
+        assertThat(selected.getConversionFromPrevious()).isEqualTo(28.6);
+
+        // Terminal outcomes tracked separately
+        assertThat(report.getRejectedCount()).isEqualTo(3L);
+        assertThat(report.getRejectedPercentage()).isEqualTo(20.0);
+        assertThat(report.getWithdrawnCount()).isEqualTo(1L);
+        assertThat(report.getWithdrawnPercentage()).isEqualTo(6.7);
+        assertThat(report.getTransitionRules()).isNotEmpty();
+    }
+
+    @Test
+    void getHiringFunnelReport_handlesEmptyDatabaseWithoutDivisionByZero() {
+        when(applicationRepository.countApplicationsByStatus()).thenReturn(List.of());
+        when(interviewRepository.countDistinctApplicationsWithInterviewAndStatusIn(any())).thenReturn(0L);
+
+        HiringFunnelReportDto report = analyticsService.getHiringFunnelReport();
+
+        assertThat(report.getStages()).allSatisfy(stage -> {
+            assertThat(stage.getReachedCount()).isZero();
+            assertThat(stage.getPercentageOfApplied()).isEqualTo(0.0);
+            assertThat(stage.getConversionFromPrevious()).isEqualTo(0.0);
+        });
+        assertThat(report.getRejectedCount()).isZero();
+        assertThat(report.getRejectedPercentage()).isEqualTo(0.0);
     }
 }
