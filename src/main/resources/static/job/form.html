@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vacancy Form | HireTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-400: #94a3b8;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+            --emerald-600: #059669;
+            --emerald-50: #ecfdf5;
+            --rose-600: #e11d48;
+            --rose-50: #fff1f2;
+            --radius: 10px;
+            --radius-lg: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+        body {
+            background-color: #fbfcfd;
+            background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            color: var(--slate-900);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        .top-nav {
+            background: rgba(255, 255, 255, 0.9);
+            border-bottom: 1px solid var(--slate-200);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .nav-content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand-link { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--slate-900); font-weight: 700; }
+        .brand-logo-sq {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: var(--primary); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-weight: 700;
+        }
+        .nav-actions { display: flex; align-items: center; gap: 1rem; }
+        .btn-text { color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+        .user-identity { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+        .avatar-circle {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: var(--slate-100); color: var(--slate-600);
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem;
+        }
+        .role-tag { font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 999px; background: var(--emerald-50); color: var(--emerald-600); }
+
+        .page-container { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; }
+
+        .alert-banner { display: none; padding: 0.8rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; font-size: 0.9rem; font-weight: 600; }
+        .alert-error { display: block; background: var(--rose-50); color: var(--rose-600); }
+
+        .editorial-card {
+            background: #fff; border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg); padding: 1.75rem 2rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        .card-title { font-size: 1.35rem; font-weight: 700; }
+        .card-caption { display: block; font-size: 0.85rem; color: var(--slate-500); margin-bottom: 1.5rem; }
+
+        .section-title {
+            font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;
+            color: var(--slate-500); font-weight: 700; margin: 1.75rem 0 0.9rem;
+            padding-top: 1.25rem; border-top: 1px solid var(--slate-100);
+        }
+        .section-title:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.25rem; }
+        .field { display: flex; flex-direction: column; gap: 0.35rem; }
+        .field.full { grid-column: 1 / -1; }
+        .field label { font-size: 0.85rem; font-weight: 600; color: var(--slate-800); }
+        .field .hint { font-size: 0.75rem; color: var(--slate-400); }
+        .field input, .field select, .field textarea {
+            padding: 0.6rem 0.75rem; border: 1px solid var(--slate-200); border-radius: 8px;
+            font-size: 0.9rem; background: #fff; color: var(--slate-900);
+        }
+        .field textarea { min-height: 96px; resize: vertical; }
+        .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
+        .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--rose-600); }
+        .field-error { font-size: 0.78rem; color: var(--rose-600); font-weight: 600; display: none; }
+        .field.invalid .field-error { display: block; }
+
+        .form-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--slate-100); }
+        .btn {
+            padding: 0.6rem 1.2rem; border-radius: 8px; font-size: 0.9rem; font-weight: 600;
+            border: 1px solid var(--slate-200); background: #fff; color: var(--slate-800); cursor: pointer; text-decoration: none;
+            display: inline-flex; align-items: center;
+        }
+        .btn:hover { background: var(--slate-50); }
+        .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn:disabled { opacity: 0.6; cursor: wait; }
+
+        @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <header class="top-nav">
+        <div class="nav-content">
+            <a href="/dashboard.html" class="brand-link">
+                <div class="brand-logo-sq">H</div>
+                <span>HireTrack</span>
+            </a>
+            <div class="nav-actions">
+                <a href="/job/manage.html" class="btn-text">← Job Vacancies</a>
+                <div class="user-identity">
+                    <div class="avatar-circle" id="userInitial">R</div>
+                    <span id="headerUserName">Recruiter</span>
+                    <span class="role-tag" id="headerUserRole">RECRUITER</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <div id="alertBanner" class="alert-banner alert-error"></div>
+
+        <div class="editorial-card">
+            <h1 class="card-title" id="formTitle">New Job Vacancy</h1>
+            <span class="card-caption" id="formCaption">A new vacancy is saved as a draft. Publish it from the job list when it is ready.</span>
+
+            <form id="jobForm" novalidate>
+
+                <div class="section-title">Basics</div>
+                <div class="form-grid">
+                    <div class="field full" data-field="title">
+                        <label for="title">Job title *</label>
+                        <input id="title" name="title" maxlength="120" autocomplete="off">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="department">
+                        <label for="department">Department *</label>
+                        <input id="department" name="department" maxlength="80">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="category">
+                        <label for="category">Category</label>
+                        <input id="category" name="category" maxlength="80" placeholder="e.g. DevOps, Backend">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="location">
+                        <label for="location">Location *</label>
+                        <input id="location" name="location" maxlength="80" placeholder="e.g. Khulna">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="employmentType">
+                        <label for="employmentType">Employment type *</label>
+                        <select id="employmentType" name="employmentType">
+                            <option value="">Select…</option>
+                            <option>Full-Time</option>
+                            <option>Part-Time</option>
+                            <option>Contract</option>
+                            <option>Internship</option>
+                            <option>Remote</option>
+                        </select>
+                        <span class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="section-title">Description</div>
+                <div class="form-grid">
+                    <div class="field full" data-field="description">
+                        <label for="description">Job description *</label>
+                        <textarea id="description" name="description"></textarea>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field full" data-field="requirements">
+                        <label for="requirements">Requirements</label>
+                        <textarea id="requirements" name="requirements"></textarea>
+                        <span class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="section-title">Candidate requirements</div>
+                <div class="form-grid">
+                    <div class="field full" data-field="requiredSkills">
+                        <label for="requiredSkills">Required skills</label>
+                        <input id="requiredSkills" name="requiredSkills" placeholder="Separate with commas, e.g. Java, Spring Boot, SQL">
+                        <span class="hint">Each skill is saved in a standard spelling, so candidates' skills can be matched.</span>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="educationRequirement">
+                        <label for="educationRequirement">Education</label>
+                        <input id="educationRequirement" name="educationRequirement" maxlength="200" placeholder="e.g. B.Sc. in CSE">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="minExperienceYears">
+                        <label for="minExperienceYears">Minimum experience (years)</label>
+                        <input id="minExperienceYears" name="minExperienceYears" type="number" min="0" max="60" step="1">
+                        <span class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="section-title">Pay and openings</div>
+                <div class="form-grid">
+                    <div class="field" data-field="salaryMin">
+                        <label for="salaryMin">Minimum salary</label>
+                        <input id="salaryMin" name="salaryMin" type="number" min="0" step="0.01">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="salaryMax">
+                        <label for="salaryMax">Maximum salary</label>
+                        <input id="salaryMax" name="salaryMax" type="number" min="0" step="0.01">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="openPositions">
+                        <label for="openPositions">Open positions</label>
+                        <input id="openPositions" name="openPositions" type="number" min="1" step="1" value="1">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field" data-field="applicationDeadline">
+                        <label for="applicationDeadline">Application deadline</label>
+                        <input id="applicationDeadline" name="applicationDeadline" type="date">
+                        <span class="hint">Leave empty for no deadline. Applications close after this date.</span>
+                        <span class="field-error"></span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="/job/manage.html" class="btn">Cancel</a>
+                    <button type="submit" class="btn btn-primary" id="saveButton">Save vacancy</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const editingId = params.get('id');
+        const isEdit = editingId !== null;
+
+        const form = document.getElementById('jobForm');
+        const saveButton = document.getElementById('saveButton');
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCurrentUser();
+            if (isEdit) {
+                await loadJobForEdit(editingId);
+            }
+        });
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            saveJob();
+        });
+
+        async function loadCurrentUser() {
+            try {
+                const res = await fetch('/api/auth/me');
+                if (!res.ok) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                const user = await res.json();
+                const role = (user.roles && user.roles.length > 0) ? user.roles[0].replace('ROLE_', '') : '';
+                if (role !== 'RECRUITER' && role !== 'ADMIN') {
+                    window.location.replace('/dashboard.html');
+                    return;
+                }
+                const name = user.firstName ? `${user.firstName} ${user.lastName}` : user.username;
+                document.getElementById('headerUserName').textContent = name;
+                document.getElementById('headerUserRole').textContent = role;
+                document.getElementById('userInitial').textContent = (name || 'R')[0].toUpperCase();
+            } catch (e) {
+                window.location.replace('/login.html');
+            }
+        }
+
+        async function loadJobForEdit(id) {
+            document.getElementById('formTitle').textContent = 'Edit Job Vacancy';
+            document.getElementById('formCaption').textContent = 'Changes are saved immediately. Publish state is changed from the job list.';
+            saveButton.textContent = 'Save changes';
+            try {
+                const res = await fetch(`/api/jobs/${encodeURIComponent(id)}`);
+                if (res.status === 401) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                if (!res.ok) {
+                    showFormError('This vacancy could not be loaded.');
+                    return;
+                }
+                fillForm(await res.json());
+            } catch (e) {
+                showFormError('Could not reach the server. Please try again.');
+            }
+        }
+
+        function fillForm(job) {
+            const set = (id, value) => { document.getElementById(id).value = value ?? ''; };
+            set('title', job.title);
+            set('department', job.department);
+            set('category', job.category);
+            set('location', job.location);
+            set('employmentType', job.employmentType);
+            set('description', job.description);
+            set('requirements', job.requirements);
+            set('requiredSkills', [...(job.requiredSkills || [])].join(', '));
+            set('educationRequirement', job.educationRequirement);
+            set('minExperienceYears', job.minExperienceYears);
+            set('salaryMin', job.salaryMin);
+            set('salaryMax', job.salaryMax);
+            set('openPositions', job.openPositions ?? 1);
+            set('applicationDeadline', job.applicationDeadline);
+        }
+
+        function readForm() {
+            const value = (id) => document.getElementById(id).value.trim();
+            const optional = (id) => value(id) === '' ? null : value(id);
+            const number = (id) => value(id) === '' ? null : Number(value(id));
+
+            const skills = value('requiredSkills')
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+
+            return {
+                title: value('title'),
+                department: value('department'),
+                category: optional('category'),
+                location: value('location'),
+                employmentType: value('employmentType'),
+                description: value('description'),
+                requirements: optional('requirements'),
+                educationRequirement: optional('educationRequirement'),
+                minExperienceYears: number('minExperienceYears'),
+                salaryMin: number('salaryMin'),
+                salaryMax: number('salaryMax'),
+                openPositions: number('openPositions') ?? 1,
+                applicationDeadline: optional('applicationDeadline'),
+                requiredSkills: [...new Set(skills)]
+            };
+        }
+
+        async function saveJob() {
+            clearFieldErrors();
+            hideFormError();
+
+            const payload = readForm();
+            saveButton.disabled = true;
+            try {
+                const res = await fetch(isEdit ? `/api/jobs/${encodeURIComponent(editingId)}` : '/api/jobs', {
+                    method: isEdit ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.status === 401) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showServerErrors(data);
+                    return;
+                }
+                window.location.replace('/job/manage.html?saved=' + (isEdit ? 'updated' : 'created'));
+            } catch (e) {
+                showFormError('Could not reach the server. Please try again.');
+            } finally {
+                saveButton.disabled = false;
+            }
+        }
+
+        // Field-level messages come back as { errors: { fieldName: message } }.
+        function showServerErrors(data) {
+            const fieldErrors = data.errors || {};
+            const names = Object.keys(fieldErrors);
+            if (names.length === 0) {
+                showFormError(data.message || 'The vacancy could not be saved.');
+                return;
+            }
+            names.forEach(name => {
+                // Whole-form rules, such as the salary range, are shown at the top of the form.
+                const field = document.querySelector(`[data-field="${name}"]`);
+                if (field) {
+                    showFieldError(field, fieldErrors[name]);
+                } else {
+                    showFormError(fieldErrors[name]);
+                }
+            });
+        }
+
+        function showFieldError(field, message) {
+            field.classList.add('invalid');
+            field.querySelector('.field-error').textContent = message;
+        }
+
+        function clearFieldErrors() {
+            document.querySelectorAll('[data-field]').forEach(field => {
+                field.classList.remove('invalid');
+                field.querySelector('.field-error').textContent = '';
+            });
+        }
+
+        function showFormError(message) {
+            const box = document.getElementById('alertBanner');
+            box.textContent = message;
+            box.style.display = 'block';
+        }
+
+        function hideFormError() {
+            const box = document.getElementById('alertBanner');
+            box.textContent = '';
+            box.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

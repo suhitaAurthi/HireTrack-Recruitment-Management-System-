@@ -160,6 +160,7 @@
                     <option value="Closed">Closed</option>
                 </select>
                 <button class="btn-small" onclick="loadJobs()">↻ Refresh</button>
+                <a href="/job/form.html" class="btn-small" style="margin-left:auto; background:var(--primary); border-color:var(--primary); color:#fff;">+ New Vacancy</a>
             </div>
 
             <div id="jobsTableWrap" style="overflow-x: auto;">
@@ -186,8 +187,22 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             await loadCurrentUser();
+            showSavedMessage();
             loadJobs();
         });
+
+        // The job form redirects here with ?saved=created or ?saved=updated.
+        function showSavedMessage() {
+            const saved = new URLSearchParams(window.location.search).get('saved');
+            if (saved === 'created') {
+                showAlert('Vacancy saved as a draft. Publish it when it is ready.', true);
+            } else if (saved === 'updated') {
+                showAlert('Vacancy updated.', true);
+            }
+            if (saved) {
+                history.replaceState(null, '', window.location.pathname);
+            }
+        }
 
         async function loadCurrentUser() {
             try {
@@ -283,6 +298,7 @@
             } else {
                 buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'reopen')">Reopen</button>`);
             }
+            buttons.push(`<a class="btn-small" href="/job/form.html?id=${job.id}">Edit</a>`);
             buttons.push(`<button class="btn-small danger" onclick="deleteJob(${job.id}, '${escapeJs(job.title)}')">Delete</button>`);
             return buttons.join('');
         }
