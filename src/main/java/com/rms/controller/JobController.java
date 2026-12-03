@@ -32,6 +32,13 @@ public class JobController {
         return ResponseEntity.ok(jobService.searchActiveJobs(titleQuery, category, location, employmentType));
     }
 
+    /** Every vacancy, including unpublished, closed and expired ones. Used by the recruiter job list. */
+    @GetMapping("/manage")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<List<JobResponseDto>> getAllJobs() {
+        return ResponseEntity.ok(jobService.getAllJobs());
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<JobResponseDto> getJobById(@PathVariable Long id) {

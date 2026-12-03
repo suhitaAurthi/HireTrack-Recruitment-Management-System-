@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Vacancies | HireTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-light: #eff6ff;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-400: #94a3b8;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+            --emerald-600: #059669;
+            --emerald-50: #ecfdf5;
+            --amber-600: #d97706;
+            --amber-50: #fffbeb;
+            --rose-600: #e11d48;
+            --rose-50: #fff1f2;
+            --radius: 10px;
+            --radius-lg: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+        body {
+            background-color: #fbfcfd;
+            background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            color: var(--slate-900);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        .top-nav {
+            background: rgba(255, 255, 255, 0.9);
+            border-bottom: 1px solid var(--slate-200);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .nav-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand-link { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--slate-900); font-weight: 700; }
+        .brand-logo-sq {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: var(--primary); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-weight: 700;
+        }
+        .nav-actions { display: flex; align-items: center; gap: 1rem; }
+        .btn-text { color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+        .user-identity { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+        .avatar-circle {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: var(--slate-100); color: var(--slate-600);
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem;
+        }
+        .role-tag { font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 999px; background: var(--emerald-50); color: var(--emerald-600); }
+
+        .page-container { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; }
+
+        .alert-banner {
+            display: none; padding: 0.8rem 1rem; border-radius: var(--radius); margin-bottom: 1rem;
+            font-size: 0.9rem; font-weight: 600;
+        }
+        .alert-success { display: block; background: var(--emerald-50); color: var(--emerald-600); }
+        .alert-error { display: block; background: var(--rose-50); color: var(--rose-600); }
+
+        .editorial-card {
+            background: #fff; border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg); padding: 1.75rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+        .card-title { font-size: 1.35rem; font-weight: 700; }
+        .card-caption { display: block; font-size: 0.85rem; color: var(--slate-500); }
+
+        .filter-bar { display: flex; gap: 0.75rem; margin-bottom: 1rem; align-items: center; }
+        .filter-select {
+            padding: 0.5rem 0.75rem; border: 1px solid var(--slate-200); border-radius: 8px;
+            font-size: 0.9rem; background: #fff;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 0.75rem 0.6rem; border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
+        th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--slate-500); font-weight: 700; }
+        .job-title { font-weight: 700; color: var(--slate-900); }
+        .job-sub { font-size: 0.78rem; color: var(--slate-500); }
+
+        .status-pill { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; }
+        .status-published { background: var(--emerald-50); color: var(--emerald-600); }
+        .status-draft { background: var(--slate-100); color: var(--slate-600); }
+        .status-expired { background: var(--amber-50); color: var(--amber-600); }
+        .status-closed { background: var(--rose-50); color: var(--rose-600); }
+
+        .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+        .btn-small {
+            padding: 0.35rem 0.7rem; border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+            border: 1px solid var(--slate-200); background: #fff; color: var(--slate-800); cursor: pointer;
+        }
+        .btn-small:hover { background: var(--slate-50); }
+        .btn-small.danger { color: var(--rose-600); border-color: #fecdd3; }
+        .btn-small.danger:hover { background: var(--rose-50); }
+        .btn-small:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--slate-500); }
+    </style>
+</head>
+<body>
+
+    <header class="top-nav">
+        <div class="nav-content">
+            <a href="/dashboard.html" class="brand-link">
+                <div class="brand-logo-sq">H</div>
+                <span>HireTrack</span>
+            </a>
+            <div class="nav-actions">
+                <a href="/dashboard.html" class="btn-text">← Dashboard</a>
+                <div class="user-identity">
+                    <div class="avatar-circle" id="userInitial">R</div>
+                    <span id="headerUserName">Recruiter</span>
+                    <span class="role-tag" id="headerUserRole">RECRUITER</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <div id="alertBanner" class="alert-banner"></div>
+
+        <div class="editorial-card">
+            <div class="card-header">
+                <div>
+                    <h1 class="card-title">Job Vacancies</h1>
+                    <span class="card-caption">Publish, close or delete vacancies. Drafts and closed vacancies are only visible to you.</span>
+                </div>
+            </div>
+
+            <div class="filter-bar">
+                <select id="statusFilter" class="filter-select" onchange="renderJobs()">
+                    <option value="ALL">All statuses</option>
+                    <option value="Published">Published</option>
+                    <option value="Draft">Draft (not published)</option>
+                    <option value="Expired">Expired</option>
+                    <option value="Closed">Closed</option>
+                </select>
+                <button class="btn-small" onclick="loadJobs()">↻ Refresh</button>
+            </div>
+
+            <div id="jobsTableWrap" style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Vacancy</th>
+                            <th>Category</th>
+                            <th>Deadline</th>
+                            <th>Positions</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobsTableBody"></tbody>
+                </table>
+                <div id="jobsEmpty" class="empty-state" style="display: none;">No vacancies match this filter.</div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let allJobs = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCurrentUser();
+            loadJobs();
+        });
+
+        async function loadCurrentUser() {
+            try {
+                const res = await fetch('/api/auth/me');
+                if (!res.ok) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                const user = await res.json();
+                const role = (user.roles && user.roles.length > 0) ? user.roles[0].replace('ROLE_', '') : '';
+                if (role !== 'RECRUITER' && role !== 'ADMIN') {
+                    window.location.replace('/dashboard.html');
+                    return;
+                }
+                const name = user.firstName ? `${user.firstName} ${user.lastName}` : user.username;
+                document.getElementById('headerUserName').textContent = name;
+                document.getElementById('headerUserRole').textContent = role;
+                document.getElementById('userInitial').textContent = (name || 'R')[0].toUpperCase();
+            } catch (e) {
+                window.location.replace('/login.html');
+            }
+        }
+
+        async function loadJobs() {
+            try {
+                const res = await fetch('/api/jobs/manage');
+                if (res.status === 401) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                if (!res.ok) {
+                    showAlert('Could not load vacancies.', false);
+                    return;
+                }
+                allJobs = await res.json();
+                renderJobs();
+            } catch (e) {
+                showAlert('Could not reach the server. Please try again.', false);
+            }
+        }
+
+        function todayIso() {
+            const d = new Date();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${d.getFullYear()}-${month}-${day}`;
+        }
+
+        // Derives the label shown to the recruiter from the vacancy's flags and deadline.
+        function statusOf(job) {
+            if (!job.active) return 'Closed';
+            if (job.applicationDeadline && job.applicationDeadline < todayIso()) return 'Expired';
+            return job.published ? 'Published' : 'Draft';
+        }
+
+        function renderJobs() {
+            const filter = document.getElementById('statusFilter').value;
+            const body = document.getElementById('jobsTableBody');
+            const empty = document.getElementById('jobsEmpty');
+
+            const visible = allJobs.filter(job => filter === 'ALL' || statusOf(job) === filter);
+            body.innerHTML = '';
+            empty.style.display = visible.length === 0 ? 'block' : 'none';
+
+            visible.forEach(job => {
+                const status = statusOf(job);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <div class="job-title">${escapeHtml(job.title)}</div>
+                        <div class="job-sub">${escapeHtml(job.department)} · ${escapeHtml(job.location)} · ${escapeHtml(job.employmentType)}</div>
+                    </td>
+                    <td>${escapeHtml(job.category || '—')}</td>
+                    <td>${escapeHtml(job.applicationDeadline || 'No deadline')}</td>
+                    <td>${job.openPositions ?? 1}</td>
+                    <td><span class="status-pill status-${status.toLowerCase()}">${status}</span></td>
+                    <td><div class="actions">${actionButtons(job, status)}</div></td>
+                `;
+                body.appendChild(row);
+            });
+        }
+
+        function actionButtons(job, status) {
+            const buttons = [];
+            if (job.active && !job.published) {
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'publish')">Publish</button>`);
+            }
+            if (job.active && job.published) {
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'unpublish')">Unpublish</button>`);
+            }
+            if (job.active) {
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'close')">Close</button>`);
+            } else {
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'reopen')">Reopen</button>`);
+            }
+            buttons.push(`<button class="btn-small danger" onclick="deleteJob(${job.id}, '${escapeJs(job.title)}')">Delete</button>`);
+            return buttons.join('');
+        }
+
+        async function runAction(jobId, action) {
+            try {
+                const res = await fetch(`/api/jobs/${jobId}/${action}`, { method: 'PUT' });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showAlert(data.message || 'The action could not be completed.', false);
+                    return;
+                }
+                const messages = {
+                    publish: 'Vacancy published. Candidates can now see it.',
+                    unpublish: 'Vacancy unpublished. Candidates can no longer see it.',
+                    close: 'Vacancy closed. It no longer accepts applications.',
+                    reopen: 'Vacancy reopened as a draft. Publish it when it is ready.'
+                };
+                showAlert(messages[action], true);
+                await loadJobs();
+            } catch (e) {
+                showAlert('Could not reach the server. Please try again.', false);
+            }
+        }
+
+        async function deleteJob(jobId, title) {
+            if (!confirm(`Delete "${title}"?\n\nA vacancy with applications cannot be deleted. It will be closed instead.`)) {
+                return;
+            }
+            try {
+                const res = await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
+                if (res.status === 204) {
+                    showAlert('Vacancy deleted.', true);
+                    await loadJobs();
+                    return;
+                }
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showAlert(data.message || 'The vacancy could not be deleted.', false);
+                    return;
+                }
+                showAlert('This vacancy has applications, so it was closed instead of deleted.', true);
+                await loadJobs();
+            } catch (e) {
+                showAlert('Could not reach the server. Please try again.', false);
+            }
+        }
+
+        function showAlert(message, isSuccess) {
+            const box = document.getElementById('alertBanner');
+            box.className = 'alert-banner ' + (isSuccess ? 'alert-success' : 'alert-error');
+            box.textContent = message;
+            setTimeout(() => { box.className = 'alert-banner'; }, 4000);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeJs(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import com.rms.repository.ApplicationRepository;
 import com.rms.repository.JobRepository;
 import com.rms.service.JobService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -61,6 +62,15 @@ public class JobServiceImpl implements JobService {
     @Transactional(readOnly = true)
     public List<JobResponseDto> getActiveJobs() {
         return searchActiveJobs(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobResponseDto> getAllJobs() {
+        return jobRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(this::mapToDto)
+                .toList();
     }
 
     @Override

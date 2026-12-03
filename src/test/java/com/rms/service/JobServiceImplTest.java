@@ -238,6 +238,25 @@ class JobServiceImplTest {
     }
 
     @Test
+    @DisplayName("Should list every vacancy for recruiters, including drafts and closed ones")
+    void shouldListAllJobsNewestFirst() {
+        Job draft = existingJob(true);
+        draft.setId(2L);
+        draft.setTitle("Data Analyst");
+        draft.setPublished(false);
+        Job closed = existingJob(false);
+        when(jobRepository.findAll(any(org.springframework.data.domain.Sort.class)))
+                .thenReturn(List.of(draft, closed));
+
+        assertThat(jobService.getAllJobs())
+                .extracting(JobResponseDto::getTitle)
+                .containsExactly("Data Analyst", "Backend Engineer");
+        assertThat(jobService.getAllJobs())
+                .extracting(JobResponseDto::getPublished)
+                .containsExactly(false, true);
+    }
+
+    @Test
     @DisplayName("Should close an open vacancy")
     void shouldCloseJob() {
         when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(true)));

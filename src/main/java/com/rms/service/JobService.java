@@ -17,6 +17,9 @@ public interface JobService {
     /** Vacancies that are open, published and within their application deadline. */
     List<JobResponseDto> getActiveJobs();
 
+    /** Every vacancy, including drafts, closed and expired ones, newest first. For recruiters and administrators. */
+    List<JobResponseDto> getAllJobs();
+
     /**
      * The open vacancies whose title contains the query, ignoring case.
      * The query is matched literally, so characters such as % or ( have no special meaning.

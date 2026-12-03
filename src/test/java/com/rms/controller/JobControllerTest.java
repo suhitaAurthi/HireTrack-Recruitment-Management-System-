@@ -53,6 +53,28 @@ class JobControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "RECRUITER")
+    @DisplayName("GET /api/jobs/manage - Recruiter gets every vacancy, including drafts and closed ones")
+    void shouldListAllJobsForRecruiter() throws Exception {
+        when(jobService.getAllJobs()).thenReturn(List.of(response(true), response(false)));
+
+        mockMvc.perform(get("/api/jobs/manage"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].active").value(false));
+    }
+
+    @Test
+    @WithMockUser(roles = "CANDIDATE")
+    @DisplayName("GET /api/jobs/manage - Candidate is forbidden")
+    void shouldForbidCandidateListingAllJobs() throws Exception {
+        mockMvc.perform(get("/api/jobs/manage"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(jobService);
+    }
+
+    @Test
     @WithMockUser
     @DisplayName("GET /api/jobs/active?q= - Passes the title search to the service")
     void shouldPassTitleSearchToService() throws Exception {
