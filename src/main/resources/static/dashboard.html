@@ -605,6 +605,7 @@
 
             <div class="nav-actions">
                 <a href="/interview/list.html" class="btn-text" id="interviewNavLink" style="display: none;">Interviews</a>
+                <a href="/analytics/dashboard" class="btn-text" id="analyticsNavLink" style="display: none;">Analytics</a>
                 <a href="/notifications/list.html" class="btn-text" id="notificationsNavLink">Notifications</a>
                 <div class="user-identity">
                     <div class="avatar-circle" id="userInitial">U</div>
@@ -1089,6 +1090,7 @@
                 roleBadge.textContent = role;
                 if (role === 'ADMIN' || role === 'RECRUITER') {
                     document.getElementById('interviewNavLink').style.display = 'inline-flex';
+                    document.getElementById('analyticsNavLink').style.display = 'inline-flex';
                 }
 
                 if (role === 'ADMIN') {

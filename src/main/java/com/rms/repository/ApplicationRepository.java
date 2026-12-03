@@ -1,6 +1,7 @@
 package com.rms.repository;
 
 import com.rms.entity.Application;
+import com.rms.entity.ApplicationStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,4 +32,15 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     @Query("SELECT a FROM Application a JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user WHERE a.job.id = :jobId ORDER BY a.appliedAt DESC")
     List<Application> findByJobIdWithCandidate(@Param("jobId") Long jobId);
+
+    /** Count applications with a specific status (e.g. HIRED) for analytics. */
+    long countByStatus(ApplicationStatus status);
+
+    /** Hiring funnel aggregation: counts applications grouped by ApplicationStatus. */
+    @Query("SELECT a.status, COUNT(a) FROM Application a GROUP BY a.status")
+    List<Object[]> countApplicationsByStatus();
+
+    /** Applications per job aggregation: groups applications by job ID. */
+    @Query("SELECT a.job.id, COUNT(a) FROM Application a GROUP BY a.job.id")
+    List<Object[]> countApplicationsGroupedByJobId();
 }
