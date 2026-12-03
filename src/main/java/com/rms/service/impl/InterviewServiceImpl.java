@@ -9,7 +9,10 @@ import com.rms.repository.ApplicationRepository;
 import com.rms.repository.InterviewRepository;
 import com.rms.repository.UserRepository;
 import com.rms.service.InterviewService;
+import com.rms.service.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -36,6 +40,8 @@ import java.util.regex.Pattern;
 @Transactional
 public class InterviewServiceImpl implements InterviewService {
 
+    private static final Logger log = LoggerFactory.getLogger(InterviewServiceImpl.class);
+
     /** Applications in these states can no longer be interviewed. */
     private static final Set<ApplicationStatus> CLOSED_APPLICATION_STATUSES =
             EnumSet.of(ApplicationStatus.HIRED, ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN);
@@ -50,6 +56,7 @@ public class InterviewServiceImpl implements InterviewService {
     private final InterviewRepository interviewRepository;
     private final ApplicationRepository applicationRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Override
     public InterviewResponseDto scheduleInterview(InterviewRequestDto request) {
@@ -78,6 +85,14 @@ public class InterviewServiceImpl implements InterviewService {
         application.setStatus(ApplicationStatus.INTERVIEW_SCHEDULED);
         applicationRepository.save(application);
 
+        notifyCandidate(
+                application,
+                String.format("Your interview has been scheduled for \"%s\" on %s.",
+                        jobTitleOrDefault(application),
+                        saved.getScheduledAt().format(DISPLAY_FORMAT)),
+                NotificationType.INTERVIEW_SCHEDULED
+        );
+
         return mapToDto(saved);
     }
 
@@ -103,6 +118,12 @@ public class InterviewServiceImpl implements InterviewService {
         validateScheduleDetails(request, duration);
         ensureInterviewerIsFree(interviewer.getId(), request.getScheduledAt(), duration, interview.getId());
 
+        LocalDateTime previousScheduledAt = interview.getScheduledAt();
+        Integer previousDuration = interview.getDurationMinutes();
+        InterviewMode previousMode = interview.getMode();
+        String previousLocation = interview.getLocation();
+        String previousMeetingLink = interview.getMeetingLink();
+
         interview.setInterviewer(interviewer);
         interview.setScheduledAt(request.getScheduledAt());
         interview.setDurationMinutes(duration);
@@ -110,7 +131,26 @@ public class InterviewServiceImpl implements InterviewService {
         interview.setLocation(trimToNull(request.getLocation()));
         interview.setMeetingLink(trimToNull(request.getMeetingLink()));
 
-        return mapToDto(interviewRepository.save(interview));
+        Interview saved = interviewRepository.save(interview);
+
+        boolean scheduleChanged = !Objects.equals(previousScheduledAt, saved.getScheduledAt())
+                || !Objects.equals(previousDuration, saved.getDurationMinutes())
+                || previousMode != saved.getMode()
+                || !Objects.equals(previousLocation, saved.getLocation())
+                || !Objects.equals(previousMeetingLink, saved.getMeetingLink());
+
+        if (scheduleChanged) {
+            Application application = saved.getApplication();
+            notifyCandidate(
+                    application,
+                    String.format("Your interview schedule has changed for \"%s\". New time: %s.",
+                            jobTitleOrDefault(application),
+                            saved.getScheduledAt().format(DISPLAY_FORMAT)),
+                    NotificationType.INTERVIEW_RESCHEDULED
+            );
+        }
+
+        return mapToDto(saved);
     }
 
     @Override
@@ -130,6 +170,14 @@ public class InterviewServiceImpl implements InterviewService {
             application.setStatus(ApplicationStatus.SHORTLISTED);
             applicationRepository.save(application);
         }
+
+        notifyCandidate(
+                application,
+                String.format("Your interview has been cancelled for \"%s\" (originally scheduled for %s).",
+                        jobTitleOrDefault(application),
+                        saved.getScheduledAt().format(DISPLAY_FORMAT)),
+                NotificationType.INTERVIEW_CANCELLED
+        );
 
         return mapToDto(saved);
     }
@@ -285,6 +333,34 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * Persists a candidate notification using the candidate's User ID (never CandidateProfile ID).
+     * Failures are logged and swallowed so notification errors never break interview workflows.
+     */
+    private void notifyCandidate(Application application, String message, NotificationType type) {
+        if (notificationService == null
+                || application == null
+                || application.getCandidateProfile() == null
+                || application.getCandidateProfile().getUser() == null
+                || application.getCandidateProfile().getUser().getId() == null) {
+            return;
+        }
+        Long recipientUserId = application.getCandidateProfile().getUser().getId();
+        try {
+            notificationService.createNotification(recipientUserId, message, type);
+        } catch (RuntimeException ex) {
+            log.warn("Failed to persist {} notification for application {} (user {}): {}",
+                    type, application.getId(), recipientUserId, ex.getMessage());
+        }
+    }
+
+    private static String jobTitleOrDefault(Application application) {
+        if (application != null && application.getJob() != null && application.getJob().getTitle() != null) {
+            return application.getJob().getTitle();
+        }
+        return "your job application";
+    }
 
     private static int resolveDuration(Integer requested, Integer current) {
         if (requested != null) {
