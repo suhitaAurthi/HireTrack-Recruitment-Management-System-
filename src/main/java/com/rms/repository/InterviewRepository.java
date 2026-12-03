@@ -41,4 +41,7 @@ public interface InterviewRepository extends JpaRepository<Interview, Long> {
 
     /** Count by status - used by the analytics dashboard. */
     long countByStatus(InterviewStatus status);
+
+    /** Count interviews with a given status within a date/time window (e.g. scheduled interviews this week). */
+    long countByStatusAndScheduledAtBetween(InterviewStatus status, LocalDateTime start, LocalDateTime end);
 }
