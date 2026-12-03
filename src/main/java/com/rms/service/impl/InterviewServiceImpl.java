@@ -83,6 +83,11 @@ public class InterviewServiceImpl implements InterviewService {
         Interview saved = interviewRepository.save(interview);
 
         application.setStatus(ApplicationStatus.INTERVIEW_SCHEDULED);
+        application.setReviewedBy(interviewer);
+        String interviewerLabel = interviewer.getFirstName() != null
+                ? interviewer.getFirstName() + (interviewer.getLastName() != null ? " " + interviewer.getLastName() : "")
+                : interviewer.getUsername();
+        application.setLastActionSummary("Scheduled interview with " + interviewerLabel);
         applicationRepository.save(application);
 
         notifyCandidate(
@@ -168,6 +173,7 @@ public class InterviewServiceImpl implements InterviewService {
                 application.getId(), InterviewStatus.SCHEDULED, interview.getId());
         if (!hasOtherActive && application.getStatus() == ApplicationStatus.INTERVIEW_SCHEDULED) {
             application.setStatus(ApplicationStatus.SHORTLISTED);
+            application.setLastActionSummary("Cancelled interview (reverted to SHORTLISTED)");
             applicationRepository.save(application);
         }
 

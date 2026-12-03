@@ -8,7 +8,12 @@
             try {
                 const res = await fetch('/api/auth/me');
                 if (res.ok) {
-                    window.location.replace('/dashboard.html');
+                    const user = await res.json().catch(() => ({}));
+                    if (user.roles && user.roles.includes('ROLE_ADMIN')) {
+                        window.location.replace('/admin.html');
+                    } else {
+                        window.location.replace('/dashboard.html');
+                    }
                 } else {
                     window.location.replace('/login.html');
                 }

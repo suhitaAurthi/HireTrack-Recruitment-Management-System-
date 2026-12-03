@@ -21,16 +21,16 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     List<Application> findByJobIdOrderByAppliedAtDesc(Long jobId);
 
-    @Query("SELECT a FROM Application a JOIN FETCH a.job JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user WHERE a.id = :id")
+    @Query("SELECT a FROM Application a JOIN FETCH a.job JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user LEFT JOIN FETCH a.reviewedBy WHERE a.id = :id")
     Optional<Application> findByIdWithDetails(@Param("id") Long id);
 
-    @Query("SELECT a FROM Application a JOIN FETCH a.job JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user ORDER BY a.appliedAt DESC")
+    @Query("SELECT a FROM Application a JOIN FETCH a.job JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user LEFT JOIN FETCH a.reviewedBy ORDER BY a.appliedAt DESC")
     List<Application> findAllWithDetails();
 
-    @Query("SELECT a FROM Application a JOIN FETCH a.job WHERE a.candidateProfile.id = :candidateProfileId ORDER BY a.appliedAt DESC")
+    @Query("SELECT a FROM Application a JOIN FETCH a.job LEFT JOIN FETCH a.reviewedBy WHERE a.candidateProfile.id = :candidateProfileId ORDER BY a.appliedAt DESC")
     List<Application> findByCandidateProfileIdWithJob(@Param("candidateProfileId") Long candidateProfileId);
 
-    @Query("SELECT a FROM Application a JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user WHERE a.job.id = :jobId ORDER BY a.appliedAt DESC")
+    @Query("SELECT a FROM Application a JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user LEFT JOIN FETCH a.reviewedBy WHERE a.job.id = :jobId ORDER BY a.appliedAt DESC")
     List<Application> findByJobIdWithCandidate(@Param("jobId") Long jobId);
 
     /** Count applications with a specific status (e.g. HIRED) for analytics. */

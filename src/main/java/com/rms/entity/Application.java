@@ -47,6 +47,13 @@ public class Application {
     @Column(columnDefinition = "TEXT")
     private String recruiterNotes;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by_user_id")
+    private User reviewedBy;
+
+    @Column(length = 160)
+    private String lastActionSummary;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime appliedAt;
