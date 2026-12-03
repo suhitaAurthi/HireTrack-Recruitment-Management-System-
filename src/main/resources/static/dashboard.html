@@ -1406,7 +1406,7 @@
                 card.innerHTML = `
                     <div>
                         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                            <div class="job-card-title">${escapeHtml(job.title)}</div>
+                            <a class="job-card-title" href="/job/detail.html?id=${job.id}" style="text-decoration:none; color:inherit;">${escapeHtml(job.title)}</a>
                             <span class="mini-pill" style="font-size:0.7rem;">${escapeHtml(job.employmentType || 'Full-Time')}</span>
                         </div>
                         <div class="job-card-dept">🏢 ${escapeHtml(job.department)} · 📍 ${escapeHtml(job.location)}</div>
