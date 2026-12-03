@@ -1,222 +1,369 @@
 package com.rms.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rms.dto.*;
-import com.rms.entity.*;
-import com.rms.repository.*;
+import com.rms.entity.ApplicationStatus;
+import com.rms.entity.InterviewMode;
+import com.rms.entity.Recommendation;
+import com.rms.entity.RoleType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.TemporalAdjusters;
-import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Task 6 end-to-end verification across the complete HireTrack recruitment workflow:
- * Job creation (Member 1) -> Candidate applications (Member 2) -> Interview scheduling ->
- * Evaluation feedback -> Candidate ranking -> Final hiring decision & notifications ->
- * Recruitment Analytics Dashboard & true Hiring Funnel (Member 3).
+ * Full-stack end-to-end integration test executing all 8 cross-team workflow steps
+ * through real HTTP endpoints, Spring Security role checks, services, and JPA/H2:
+ *
+ * 1. Member 1 creates and publishes a job.
+ * 2. Member 2 registers candidates, builds profiles, and submits applications.
+ * 3. Member 2 updates application status.
+ * 4. Member 3 schedules interviews for those applications.
+ * 5. Member 3 submits interview feedback (0-100 equal-weighted scoring).
+ * 6. Member 3 ranks applicants for the job.
+ * 7. Candidates receive notifications for interview & final decision events.
+ * 8. Member 3 analytics dashboard displays updated recruitment statistics & hiring funnel.
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 @Transactional
 class CompleteRecruitmentWorkflowIntegrationTest {
 
-    @Autowired private RoleRepository roleRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private CandidateProfileRepository candidateProfileRepository;
-    @Autowired private JobService jobService;
-    @Autowired private JobRepository jobRepository;
-    @Autowired private ApplicationRepository applicationRepository;
-    @Autowired private ApplicationService applicationService;
-    @Autowired private InterviewService interviewService;
-    @Autowired private InterviewFeedbackService feedbackService;
-    @Autowired private RankingService rankingService;
-    @Autowired private NotificationService notificationService;
-    @Autowired private AnalyticsService analyticsService;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("Complete end-to-end hiring workflow feeds ranking, notifications, and analytics accurately")
-    void completeRecruitmentWorkflowEndToEnd() {
-        long baselineJobs = analyticsService.getTotalJobs();
-        long baselineApps = analyticsService.getTotalApplications();
-        long baselineInterviews = analyticsService.getTotalInterviews();
-        long baselineHires = analyticsService.getTotalHires();
+    @DisplayName("End-to-end 8-step recruitment workflow across Member 1, Member 2, and Member 3")
+    void completeEightStepWorkflowEndToEnd() throws Exception {
+        // Capture baseline analytics before creating test records
+        MvcResult baselineRes = mockMvc.perform(get("/api/analytics/dashboard")
+                        .with(user("baseline_admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode baseline = objectMapper.readTree(baselineRes.getResponse().getContentAsString());
+        long baseJobs = baseline.get("totalJobs").asLong();
+        long baseApps = baseline.get("totalApplications").asLong();
+        long baseInterviews = baseline.get("totalInterviews").asLong();
+        long baseHires = baseline.get("totalHires").asLong();
 
-        Role recruiterRole = roleRepository.findByName(RoleType.ROLE_RECRUITER)
-                .orElseGet(() -> roleRepository.save(Role.builder().name(RoleType.ROLE_RECRUITER).build()));
-        Role candidateRole = roleRepository.findByName(RoleType.ROLE_CANDIDATE)
-                .orElseGet(() -> roleRepository.save(Role.builder().name(RoleType.ROLE_CANDIDATE).build()));
+        // Register a recruiter account (Member 2 Auth API)
+        MvcResult recReg = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(RegisterRequestDto.builder()
+                                .username("e2e_recruiter")
+                                .email("e2e_recruiter@hiretrack.com")
+                                .password("Secret123!")
+                                .firstName("Nadia")
+                                .lastName("Islam")
+                                .role(RoleType.ROLE_RECRUITER)
+                                .build())))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long recruiterId = objectMapper.readTree(recReg.getResponse().getContentAsString()).get("id").asLong();
 
-        User recruiter = userRepository.save(User.builder()
-                .username("e2e_recruiter")
-                .email("e2e_recruiter@hiretrack.com")
-                .password("encoded")
-                .firstName("Nadia")
-                .lastName("Islam")
-                .enabled(true)
-                .roles(Set.of(recruiterRole))
-                .build());
+        // =========================================================================
+        // STEP 1 (Member 1): Create and publish a job vacancy
+        // =========================================================================
+        MvcResult jobCreateRes = mockMvc.perform(post("/api/jobs")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(JobRequestDto.builder()
+                                .title("E2E Senior Java Engineer")
+                                .department("Engineering")
+                                .location("Dhaka")
+                                .employmentType("Full-Time")
+                                .description("Build HireTrack microservices.")
+                                .applicationDeadline(LocalDate.now().plusDays(14))
+                                .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.published").value(false))
+                .andReturn();
+        long jobId = objectMapper.readTree(jobCreateRes.getResponse().getContentAsString()).get("id").asLong();
 
-        User aliceUser = userRepository.save(User.builder()
-                .username("e2e_alice")
-                .email("e2e_alice@hiretrack.com")
-                .password("encoded")
-                .firstName("Alice")
-                .lastName("Rahman")
-                .enabled(true)
-                .roles(Set.of(candidateRole))
-                .build());
+        mockMvc.perform(put("/api/jobs/" + jobId + "/publish")
+                        .with(user("e2e_recruiter").roles("RECRUITER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.published").value(true))
+                .andExpect(jsonPath("$.active").value(true));
 
-        User bobUser = userRepository.save(User.builder()
-                .username("e2e_bob")
-                .email("e2e_bob@hiretrack.com")
-                .password("encoded")
-                .firstName("Bob")
-                .lastName("Karim")
-                .enabled(true)
-                .roles(Set.of(candidateRole))
-                .build());
+        // =========================================================================
+        // STEP 2 (Member 2): Register candidates, create profiles, and submit applications
+        // =========================================================================
+        MvcResult aliceReg = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(RegisterRequestDto.builder()
+                                .username("e2e_alice")
+                                .email("e2e_alice@hiretrack.com")
+                                .password("Secret123!")
+                                .firstName("Alice")
+                                .lastName("Rahman")
+                                .role(RoleType.ROLE_CANDIDATE)
+                                .build())))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long aliceUserId = objectMapper.readTree(aliceReg.getResponse().getContentAsString()).get("id").asLong();
 
-        User charlieUser = userRepository.save(User.builder()
-                .username("e2e_charlie")
-                .email("e2e_charlie@hiretrack.com")
-                .password("encoded")
-                .firstName("Charlie")
-                .lastName("Das")
-                .enabled(true)
-                .roles(Set.of(candidateRole))
-                .build());
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(RegisterRequestDto.builder()
+                                .username("e2e_bob")
+                                .email("e2e_bob@hiretrack.com")
+                                .password("Secret123!")
+                                .firstName("Bob")
+                                .lastName("Karim")
+                                .role(RoleType.ROLE_CANDIDATE)
+                                .build())))
+                .andExpect(status().isCreated());
 
-        CandidateProfile aliceProfile = candidateProfileRepository.save(CandidateProfile.builder().user(aliceUser).headline("Java Dev").build());
-        CandidateProfile bobProfile = candidateProfileRepository.save(CandidateProfile.builder().user(bobUser).headline("Spring Dev").build());
-        CandidateProfile charlieProfile = candidateProfileRepository.save(CandidateProfile.builder().user(charlieUser).headline("Junior Dev").build());
+        mockMvc.perform(post("/api/candidate/profile")
+                        .with(user("e2e_alice").roles("CANDIDATE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(CandidateProfileRequestDto.builder()
+                                .headline("Senior Java Developer")
+                                .location("Dhaka")
+                                .skills(Set.of("Java", "Spring Boot"))
+                                .build())))
+                .andExpect(status().isOk());
 
-        // 1. Member 1: Create two jobs
-        JobResponseDto backendJobDto = jobService.createJob(JobRequestDto.builder()
-                .title("E2E Backend Engineer")
-                .department("Engineering")
-                .location("Dhaka")
-                .employmentType("Full-Time")
-                .description("Build Spring Boot APIs.")
-                .build());
-        jobService.createJob(JobRequestDto.builder()
-                .title("E2E DevOps Engineer")
-                .department("Infrastructure")
-                .location("Remote")
-                .employmentType("Full-Time")
-                .description("Manage CI/CD pipelines.")
-                .build());
+        mockMvc.perform(post("/api/candidate/profile")
+                        .with(user("e2e_bob").roles("CANDIDATE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(CandidateProfileRequestDto.builder()
+                                .headline("Backend Developer")
+                                .location("Khulna")
+                                .skills(Set.of("Java", "PostgreSQL"))
+                                .build())))
+                .andExpect(status().isOk());
 
-        Job backendJob = jobRepository.findById(backendJobDto.getId()).orElseThrow();
+        MvcResult aliceApplyRes = mockMvc.perform(post("/api/applications/apply")
+                        .with(user("e2e_alice").roles("CANDIDATE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ApplicationApplyRequestDto.builder()
+                                .jobId(jobId)
+                                .coverLetter("Excited to join HireTrack!")
+                                .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andReturn();
+        long aliceAppId = objectMapper.readTree(aliceApplyRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // 2. Member 2: Three candidates apply for Backend Engineer (Alice, Bob, Charlie)
-        Application aliceApp = applicationRepository.save(Application.builder()
-                .candidateProfile(aliceProfile).job(backendJob).status(ApplicationStatus.SUBMITTED).build());
-        Application bobApp = applicationRepository.save(Application.builder()
-                .candidateProfile(bobProfile).job(backendJob).status(ApplicationStatus.SUBMITTED).build());
-        applicationRepository.save(Application.builder()
-                .candidateProfile(charlieProfile).job(backendJob).status(ApplicationStatus.SUBMITTED).build());
+        MvcResult bobApplyRes = mockMvc.perform(post("/api/applications/apply")
+                        .with(user("e2e_bob").roles("CANDIDATE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ApplicationApplyRequestDto.builder()
+                                .jobId(jobId)
+                                .coverLetter("Strong backend experience.")
+                                .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andReturn();
+        long bobAppId = objectMapper.readTree(bobApplyRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // 3. Member 3: Schedule interviews for Alice and Bob (Charlie stays unscored)
+        // =========================================================================
+        // STEP 3 (Member 2): Recruiter updates application status to SHORTLISTED
+        // =========================================================================
+        mockMvc.perform(put("/api/applications/" + aliceAppId + "/status")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ApplicationStatusUpdateRequestDto.builder()
+                                .status(ApplicationStatus.SHORTLISTED)
+                                .recruiterNotes("Strong CV, proceed to interview.")
+                                .build())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SHORTLISTED"));
+
+        mockMvc.perform(put("/api/applications/" + bobAppId + "/status")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ApplicationStatusUpdateRequestDto.builder()
+                                .status(ApplicationStatus.SHORTLISTED)
+                                .recruiterNotes("Good skills, proceed to interview.")
+                                .build())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SHORTLISTED"));
+
+        // =========================================================================
+        // STEP 4 (Member 3): Schedule interviews for both shortlisted applicants
+        // =========================================================================
         LocalDateTime slot1 = LocalDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0);
-        InterviewResponseDto aliceInterview = interviewService.scheduleInterview(InterviewRequestDto.builder()
-                .applicationId(aliceApp.getId())
-                .interviewerId(recruiter.getId())
-                .scheduledAt(slot1)
-                .durationMinutes(60)
-                .mode(InterviewMode.ONLINE)
-                .meetingLink("https://meet.hiretrack.com/alice")
-                .build());
+        MvcResult aliceInterviewRes = mockMvc.perform(post("/api/interviews")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(InterviewRequestDto.builder()
+                                .applicationId(aliceAppId)
+                                .interviewerId(recruiterId)
+                                .scheduledAt(slot1)
+                                .durationMinutes(60)
+                                .mode(InterviewMode.ONLINE)
+                                .meetingLink("https://meet.hiretrack.com/e2e-alice")
+                                .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SCHEDULED"))
+                .andReturn();
+        long aliceInterviewId = objectMapper.readTree(aliceInterviewRes.getResponse().getContentAsString()).get("id").asLong();
 
-        InterviewResponseDto bobInterview = interviewService.scheduleInterview(InterviewRequestDto.builder()
-                .applicationId(bobApp.getId())
-                .interviewerId(recruiter.getId())
-                .scheduledAt(slot1.plusHours(2))
-                .durationMinutes(60)
-                .mode(InterviewMode.ONSITE)
-                .location("Room 302")
-                .build());
+        MvcResult bobInterviewRes = mockMvc.perform(post("/api/interviews")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(InterviewRequestDto.builder()
+                                .applicationId(bobAppId)
+                                .interviewerId(recruiterId)
+                                .scheduledAt(slot1.plusHours(2))
+                                .durationMinutes(60)
+                                .mode(InterviewMode.ONSITE)
+                                .location("Conference Room B")
+                                .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SCHEDULED"))
+                .andReturn();
+        long bobInterviewId = objectMapper.readTree(bobInterviewRes.getResponse().getContentAsString()).get("id").asLong();
 
-        // 4. Member 3: Submit evaluation feedback (marks both interviews COMPLETED)
-        // Alice: (96 + 88) / 2 = 92.0 (HIRE), Bob: (78 + 82) / 2 = 80.0 (HOLD)
-        InterviewFeedbackResponseDto aliceFb = feedbackService.submitFeedback(InterviewFeedbackRequestDto.builder()
-                .interviewId(aliceInterview.getId())
-                .technicalScore(96.0)
-                .communicationScore(88.0)
-                .comments("Excellent system design and clarity.")
-                .recommendation(Recommendation.HIRE)
-                .build());
-        InterviewFeedbackResponseDto bobFb = feedbackService.submitFeedback(InterviewFeedbackRequestDto.builder()
-                .interviewId(bobInterview.getId())
-                .technicalScore(78.0)
-                .communicationScore(82.0)
-                .comments("Solid fundamentals.")
-                .recommendation(Recommendation.HOLD)
-                .build());
+        // Confirm application status moved to INTERVIEW_SCHEDULED
+        mockMvc.perform(get("/api/applications/" + aliceAppId)
+                        .with(user("e2e_recruiter").roles("RECRUITER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INTERVIEW_SCHEDULED"));
 
-        assertThat(aliceFb.getOverallScore()).isEqualTo(92.0);
-        assertThat(bobFb.getOverallScore()).isEqualTo(80.0);
+        // =========================================================================
+        // STEP 5 (Member 3): Submit interview feedback (calculates overall score)
+        // =========================================================================
+        mockMvc.perform(post("/api/feedback")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(InterviewFeedbackRequestDto.builder()
+                                .interviewId(aliceInterviewId)
+                                .technicalScore(94.0)
+                                .communicationScore(90.0)
+                                .comments("Outstanding architecture answers.")
+                                .recommendation(Recommendation.HIRE)
+                                .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.overallScore").value(92.0))
+                .andExpect(jsonPath("$.recommendation").value("HIRE"));
 
-        // 5. Member 3: Verify candidate ranking (Alice #1, Bob #2; Charlie separated as unscored)
-        JobRankingResponseDto ranking = rankingService.getJobRanking(backendJob.getId());
-        assertThat(ranking.getRankedCount()).isEqualTo(2);
-        assertThat(ranking.getUnscoredCount()).isEqualTo(1);
-        assertThat(ranking.getRankedCandidates().get(0).getCandidateName()).isEqualTo("Alice Rahman");
-        assertThat(ranking.getRankedCandidates().get(0).getRank()).isEqualTo(1);
-        assertThat(ranking.getRankedCandidates().get(0).getAverageScore()).isEqualTo(92.0);
-        assertThat(ranking.getRankedCandidates().get(1).getCandidateName()).isEqualTo("Bob Karim");
-        assertThat(ranking.getRankedCandidates().get(1).getRank()).isEqualTo(2);
-        assertThat(ranking.getUnscoredCandidates().get(0).getCandidateName()).isEqualTo("Charlie Das");
-        assertThat(ranking.getUnscoredCandidates().get(0).getAverageScore()).isNull();
+        mockMvc.perform(post("/api/feedback")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(InterviewFeedbackRequestDto.builder()
+                                .interviewId(bobInterviewId)
+                                .technicalScore(80.0)
+                                .communicationScore(76.0)
+                                .comments("Good effort, needs more experience.")
+                                .recommendation(Recommendation.HOLD)
+                                .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.overallScore").value(78.0))
+                .andExpect(jsonPath("$.recommendation").value("HOLD"));
 
-        // 6. Member 2 + Member 3: Final decisions trigger notifications
-        applicationService.updateApplicationStatus(aliceApp.getId(), ApplicationStatusUpdateRequestDto.builder()
-                .status(ApplicationStatus.HIRED).recruiterNotes("Offer accepted").build());
-        applicationService.updateApplicationStatus(bobApp.getId(), ApplicationStatusUpdateRequestDto.builder()
-                .status(ApplicationStatus.REJECTED).recruiterNotes("Selected top-ranked candidate").build());
+        // =========================================================================
+        // STEP 6 (Member 3): Ranking service ranks applicants descending by score
+        // =========================================================================
+        mockMvc.perform(get("/api/rankings/job/" + jobId)
+                        .with(user("e2e_recruiter").roles("RECRUITER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rankedCount").value(2))
+                .andExpect(jsonPath("$.unscoredCount").value(0))
+                .andExpect(jsonPath("$.rankedCandidates[0].candidateName").value("Alice Rahman"))
+                .andExpect(jsonPath("$.rankedCandidates[0].rank").value(1))
+                .andExpect(jsonPath("$.rankedCandidates[0].averageScore").value(92.0))
+                .andExpect(jsonPath("$.rankedCandidates[0].recommendation").value("HIRE"))
+                .andExpect(jsonPath("$.rankedCandidates[1].candidateName").value("Bob Karim"))
+                .andExpect(jsonPath("$.rankedCandidates[1].rank").value(2))
+                .andExpect(jsonPath("$.rankedCandidates[1].averageScore").value(78.0));
 
-        assertThat(notificationService.getNotificationsForUser(aliceUser.getId()))
-                .extracting(NotificationResponseDto::getType)
-                .containsExactlyInAnyOrder(NotificationType.INTERVIEW_SCHEDULED, NotificationType.APPLICATION_STATUS_CHANGED);
-        assertThat(notificationService.getNotificationsForUser(bobUser.getId()))
-                .extracting(NotificationResponseDto::getType)
-                .containsExactlyInAnyOrder(NotificationType.INTERVIEW_SCHEDULED, NotificationType.APPLICATION_STATUS_CHANGED);
-        assertThat(notificationService.getNotificationsForUser(charlieUser.getId())).isEmpty();
+        // =========================================================================
+        // STEP 7 (Member 2 + Member 3): Final decisions & candidate notifications
+        // =========================================================================
+        mockMvc.perform(put("/api/applications/" + aliceAppId + "/status")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ApplicationStatusUpdateRequestDto.builder()
+                                .status(ApplicationStatus.HIRED)
+                                .recruiterNotes("Welcome to the team!")
+                                .build())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("HIRED"));
 
-        // 7. Member 3: Verify Analytics Dashboard & True Hiring Funnel
-        AnalyticsDashboardDto dashboard = analyticsService.getDashboardAnalytics();
+        mockMvc.perform(put("/api/applications/" + bobAppId + "/status")
+                        .with(user("e2e_recruiter").roles("RECRUITER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ApplicationStatusUpdateRequestDto.builder()
+                                .status(ApplicationStatus.REJECTED)
+                                .recruiterNotes("Proceeding with top candidate.")
+                                .build())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"));
 
-        assertThat(dashboard.getTotalJobs()).isEqualTo(baselineJobs + 2);
-        assertThat(dashboard.getTotalApplications()).isEqualTo(baselineApps + 3);
-        assertThat(dashboard.getTotalInterviews()).isEqualTo(baselineInterviews + 2);
-        assertThat(dashboard.getTotalHires()).isEqualTo(baselineHires + 1);
-        assertThat(dashboard.getAverageInterviewScore()).isNotNull();
-        assertThat(dashboard.getApplicationsPerJob())
-                .anySatisfy(row -> {
-                    assertThat(row.getJobId()).isEqualTo(backendJob.getId());
-                    assertThat(row.getApplicationCount()).isEqualTo(3L);
-                });
+        // Alice checks her notifications (expects 2 unread: INTERVIEW_SCHEDULED + APPLICATION_STATUS_CHANGED)
+        mockMvc.perform(get("/api/notifications/unread/count")
+                        .with(user("e2e_alice").roles("CANDIDATE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(2));
 
-        // True hiring funnel must remain strictly monotonic: Applied >= Shortlisted >= Interview >= Selected
-        List<HiringFunnelStageDto> stages = dashboard.getHiringFunnelReport().getStages();
-        assertThat(stages).hasSize(4);
-        assertThat(stages.get(0).getReachedCount()).isGreaterThanOrEqualTo(stages.get(1).getReachedCount());
-        assertThat(stages.get(1).getReachedCount()).isGreaterThanOrEqualTo(stages.get(2).getReachedCount());
-        assertThat(stages.get(2).getReachedCount()).isGreaterThanOrEqualTo(stages.get(3).getReachedCount());
-        // Both Alice (HIRED) and Bob (REJECTED after interview) reached Interview stage (>= 2)
-        assertThat(stages.get(2).getReachedCount()).isGreaterThanOrEqualTo(2L);
-        assertThat(stages.get(3).getReachedCount()).isEqualTo(baselineHires + 1);
+        MvcResult aliceNotifRes = mockMvc.perform(get("/api/notifications")
+                        .with(user("e2e_alice").roles("CANDIDATE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andReturn();
+        JsonNode aliceNotifs = objectMapper.readTree(aliceNotifRes.getResponse().getContentAsString());
+        assertThat(aliceNotifs.get(0).get("recipientId").asLong()).isEqualTo(aliceUserId);
 
-        // Sanity check: week window does not throw
-        LocalDate monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        assertThat(monday.getDayOfWeek()).isEqualTo(DayOfWeek.MONDAY);
-        assertThat(dashboard.getInterviewsThisWeek()).isGreaterThanOrEqualTo(0L);
+        // Alice marks all notifications as read
+        mockMvc.perform(put("/api/notifications/read-all")
+                        .with(user("e2e_alice").roles("CANDIDATE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updatedCount").value(2));
+
+        mockMvc.perform(get("/api/notifications/unread/count")
+                        .with(user("e2e_alice").roles("CANDIDATE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(0));
+
+        // =========================================================================
+        // STEP 8 (Member 3): Analytics dashboard displays updated statistics & funnel
+        // =========================================================================
+        mockMvc.perform(get("/analytics/dashboard")
+                        .with(user("e2e_recruiter").roles("RECRUITER")))
+                .andExpect(status().isOk())
+                .andExpect(forwardedUrl("/analytics/dashboard.html"));
+
+        MvcResult analyticsRes = mockMvc.perform(get("/api/analytics/dashboard")
+                        .with(user("e2e_recruiter").roles("RECRUITER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalJobs").value(baseJobs + 1))
+                .andExpect(jsonPath("$.totalApplications").value(baseApps + 2))
+                .andExpect(jsonPath("$.totalInterviews").value(baseInterviews + 2))
+                .andExpect(jsonPath("$.totalHires").value(baseHires + 1))
+                .andExpect(jsonPath("$.hiringFunnelReport.stages.length()").value(4))
+                .andReturn();
+
+        JsonNode updated = objectMapper.readTree(analyticsRes.getResponse().getContentAsString());
+        assertThat(updated.get("averageInterviewScore").asDouble()).isGreaterThan(0.0);
+        // True funnel monotonicity: Applied >= Shortlisted >= Interview >= Selected
+        JsonNode stages = updated.get("hiringFunnelReport").get("stages");
+        long applied = stages.get(0).get("reachedCount").asLong();
+        long shortlisted = stages.get(1).get("reachedCount").asLong();
+        long interviewed = stages.get(2).get("reachedCount").asLong();
+        long selected = stages.get(3).get("reachedCount").asLong();
+        assertThat(applied).isGreaterThanOrEqualTo(shortlisted);
+        assertThat(shortlisted).isGreaterThanOrEqualTo(interviewed);
+        assertThat(interviewed).isGreaterThanOrEqualTo(selected);
+        assertThat(interviewed).isGreaterThanOrEqualTo(2L);
+        assertThat(selected).isEqualTo(baseHires + 1);
     }
 }
