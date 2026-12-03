@@ -10,6 +10,7 @@ import com.rms.repository.ApplicationRepository;
 import com.rms.repository.JobRepository;
 import com.rms.service.JobService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -59,10 +61,51 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public List<JobResponseDto> getActiveJobs() {
-        return jobRepository.findOpenForApplications(LocalDate.now())
+        return searchActiveJobs(null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobResponseDto> getAllJobs() {
+        return jobRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .stream()
                 .map(this::mapToDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobResponseDto> searchActiveJobs(String titleQuery) {
+        return searchActiveJobs(titleQuery, null, null, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobResponseDto> searchActiveJobs(String titleQuery, String category, String location,
+                                                 String employmentType) {
+        String titleNeedle = normalizeFilter(titleQuery);
+        String categoryWanted = normalizeFilter(category);
+        String locationWanted = normalizeFilter(location);
+        String typeWanted = normalizeFilter(employmentType);
+
+        return jobRepository.findOpenForApplications(LocalDate.now())
+                .stream()
+                .filter(job -> titleNeedle == null
+                        || job.getTitle().toLowerCase(Locale.ROOT).contains(titleNeedle.toLowerCase(Locale.ROOT)))
+                .filter(job -> matchesExactly(job.getCategory(), categoryWanted))
+                .filter(job -> matchesExactly(job.getLocation(), locationWanted))
+                .filter(job -> matchesExactly(job.getEmploymentType(), typeWanted))
+                .map(this::mapToDto)
+                .toList();
+    }
+
+    /** Trims a filter value; blank or missing means "no filter". */
+    private String normalizeFilter(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private boolean matchesExactly(String actual, String wanted) {
+        return wanted == null || (actual != null && actual.trim().equalsIgnoreCase(wanted));
     }
 
     @Override
