@@ -1,13 +1,15 @@
 package com.rms.controller;
 
+import com.rms.dto.JobRequestDto;
 import com.rms.dto.JobResponseDto;
-import com.rms.service.ApplicationService;
+import com.rms.service.JobService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 
 @RestController
@@ -15,10 +17,63 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JobController {
 
-    private final ApplicationService applicationService;
+    private final JobService jobService;
 
     @GetMapping("/active")
     public ResponseEntity<List<JobResponseDto>> getActiveJobs() {
-        return ResponseEntity.ok(applicationService.getActiveJobs());
+        return ResponseEntity.ok(jobService.getActiveJobs());
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<JobResponseDto> getJobById(@PathVariable Long id) {
+        return ResponseEntity.ok(jobService.getJobById(id));
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> createJob(@Valid @RequestBody JobRequestDto request) {
+        JobResponseDto created = jobService.createJob(request);
+        return ResponseEntity.created(URI.create("/api/jobs/" + created.getId())).body(created);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> updateJob(@PathVariable Long id,
+                                                    @Valid @RequestBody JobRequestDto request) {
+        return ResponseEntity.ok(jobService.updateJob(id, request));
+    }
+
+    @PutMapping("/{id}/publish")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> publishJob(@PathVariable Long id) {
+        return ResponseEntity.ok(jobService.publishJob(id));
+    }
+
+    @PutMapping("/{id}/unpublish")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> unpublishJob(@PathVariable Long id) {
+        return ResponseEntity.ok(jobService.unpublishJob(id));
+    }
+
+    @PutMapping("/{id}/close")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> closeJob(@PathVariable Long id) {
+        return ResponseEntity.ok(jobService.closeJob(id));
+    }
+
+    @PutMapping("/{id}/reopen")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> reopenJob(@PathVariable Long id) {
+        return ResponseEntity.ok(jobService.reopenJob(id));
+    }
+
+    /** 204 when the vacancy was deleted; 200 with the vacancy when it was closed instead. */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> deleteJob(@PathVariable Long id) {
+        return jobService.deleteJob(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 }

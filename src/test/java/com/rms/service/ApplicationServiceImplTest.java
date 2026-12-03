@@ -55,6 +55,9 @@ class ApplicationServiceImplTest {
     @Mock
     private CandidateStatusNotification candidateStatusNotification;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private ApplicationServiceImpl applicationService;
 
@@ -147,6 +150,23 @@ class ApplicationServiceImplTest {
     }
 
     @Test
+    @DisplayName("Deadline: Should reject an application after the vacancy's deadline")
+    void shouldRejectApplicationAfterDeadline() {
+        job.setApplicationDeadline(java.time.LocalDate.now().minusDays(1));
+        ApplicationApplyRequestDto request = ApplicationApplyRequestDto.builder()
+                .jobId(100L)
+                .build();
+
+        when(candidateProfileRepository.findByUserUsername("sarah_c")).thenReturn(Optional.of(candidateProfile));
+        when(jobRepository.findById(100L)).thenReturn(Optional.of(job));
+
+        assertThatThrownBy(() -> applicationService.applyForJob(request))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(applicationRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("Should throw ResourceNotFoundException when applying without candidate profile")
     void shouldThrowWhenCandidateProfileDoesNotExist() {
         ApplicationApplyRequestDto request = ApplicationApplyRequestDto.builder()
@@ -185,6 +205,66 @@ class ApplicationServiceImplTest {
 
         verify(candidateStatusNotification, times(1))
                 .notifyStatusChange(eq("sarah@hiretrack.com"), eq("Sarah"), eq("Staff Cloud Architect"), eq(ApplicationStatus.SHORTLISTED));
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    @DisplayName("Final decision (HIRED / REJECTED) persists a candidate notification only when status changes")
+    void shouldCreateInAppNotificationOnFinalDecisionOnly() {
+        Application existing = Application.builder()
+                .id(500L)
+                .candidateProfile(candidateProfile)
+                .job(job)
+                .status(ApplicationStatus.INTERVIEW_SCHEDULED)
+                .build();
+
+        when(applicationRepository.findByIdWithDetails(500L)).thenReturn(Optional.of(existing));
+        when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Transitioning to HIRED triggers a final decision notification
+        applicationService.updateApplicationStatus(500L, ApplicationStatusUpdateRequestDto.builder()
+                .status(ApplicationStatus.HIRED)
+                .recruiterNotes("Welcome aboard!")
+                .build());
+
+        verify(notificationService, times(1)).createNotification(
+                eq(1L),
+                argThat(msg -> msg.contains("Your application status has been updated") && msg.contains("HIRED")),
+                eq(NotificationType.APPLICATION_STATUS_CHANGED)
+        );
+
+        // Saving notes again while already HIRED does NOT create a duplicate notification
+        applicationService.updateApplicationStatus(500L, ApplicationStatusUpdateRequestDto.builder()
+                .status(ApplicationStatus.HIRED)
+                .recruiterNotes("Updated onboarding note")
+                .build());
+
+        verifyNoMoreInteractions(notificationService);
+    }
+
+    @Test
+    @DisplayName("Integration resilience: notification failure never breaks application status update")
+    void shouldNotBreakApplicationStatusUpdateWhenNotificationFails() {
+        Application existing = Application.builder()
+                .id(500L)
+                .candidateProfile(candidateProfile)
+                .job(job)
+                .status(ApplicationStatus.INTERVIEW_SCHEDULED)
+                .build();
+
+        when(applicationRepository.findByIdWithDetails(500L)).thenReturn(Optional.of(existing));
+        when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        doThrow(new RuntimeException("Notification store temporarily unavailable"))
+                .when(notificationService).createNotification(anyLong(), anyString(), any());
+
+        ApplicationResponseDto response = applicationService.updateApplicationStatus(500L, ApplicationStatusUpdateRequestDto.builder()
+                .status(ApplicationStatus.REJECTED)
+                .recruiterNotes("Position filled.")
+                .build());
+
+        assertThat(response.getStatus()).isEqualTo(ApplicationStatus.REJECTED);
+        // Must have used candidateUser.getId() (1L), NEVER candidateProfile.getId() (10L)
+        verify(notificationService).createNotification(eq(1L), anyString(), eq(NotificationType.APPLICATION_STATUS_CHANGED));
     }
 
     @Test
