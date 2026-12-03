@@ -61,7 +61,7 @@ class CompleteRecruitmentWorkflowIntegrationTest {
         long baseInterviews = baseline.get("totalInterviews").asLong();
         long baseHires = baseline.get("totalHires").asLong();
 
-        // Register a recruiter account (Member 2 Auth API)
+        // Register a recruiter account (Member 2 Auth API — starts pending Admin approval)
         MvcResult recReg = mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(RegisterRequestDto.builder()
@@ -73,8 +73,15 @@ class CompleteRecruitmentWorkflowIntegrationTest {
                                 .role(RoleType.ROLE_RECRUITER)
                                 .build())))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.enabled").value(false))
                 .andReturn();
         long recruiterId = objectMapper.readTree(recReg.getResponse().getContentAsString()).get("id").asLong();
+
+        // Admin verifies and approves the newly registered recruiter account
+        mockMvc.perform(put("/api/admin/users/" + recruiterId + "/toggle-status")
+                        .with(user("baseline_admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true));
 
         // =========================================================================
         // STEP 1 (Member 1): Create and publish a job vacancy

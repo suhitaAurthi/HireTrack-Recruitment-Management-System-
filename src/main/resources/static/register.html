@@ -262,8 +262,7 @@
                         <label for="role">Role *</label>
                         <select id="role">
                             <option value="ROLE_CANDIDATE">Candidate (Applying for jobs)</option>
-                            <option value="ROLE_RECRUITER">Recruiter (Posting vacancies & evaluating)</option>
-                            <option value="ROLE_ADMIN">Administrator</option>
+                            <option value="ROLE_RECRUITER">Recruiter (Requires Admin approval)</option>
                         </select>
                     </div>
                     <div class="form-group col-span-2">
@@ -308,12 +307,21 @@
                 });
 
                 if (res.ok) {
+                    const created = await res.json().catch(() => ({}));
                     banner.className = 'banner banner-success';
-                    banner.textContent = 'Account created successfully! Redirecting to sign in...';
-                    banner.style.display = 'block';
-                    setTimeout(() => {
-                        window.location.href = '/login.html';
-                    }, 1200);
+                    if (created && created.enabled === false) {
+                        banner.textContent = 'Recruiter account registered! Your account is pending Administrator approval before you can sign in.';
+                        banner.style.display = 'block';
+                        setTimeout(() => {
+                            window.location.href = '/login.html';
+                        }, 2800);
+                    } else {
+                        banner.textContent = 'Account created successfully! Redirecting to sign in...';
+                        banner.style.display = 'block';
+                        setTimeout(() => {
+                            window.location.href = '/login.html';
+                        }, 1200);
+                    }
                 } else {
                     const data = await res.json().catch(() => ({}));
                     const msg = data.message || (data.errors ? Object.values(data.errors).join(', ') : 'Registration failed.');

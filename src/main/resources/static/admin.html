@@ -857,11 +857,17 @@
                 const fullName = u.firstName ? `${u.firstName} ${u.lastName || ''}`.trim() : u.username;
                 const isSelf = u.username === currentAdminUsername;
 
+                const isPendingRecruiter = (!u.enabled && role === 'RECRUITER');
+                const statusLabel = u.enabled
+                    ? 'Active'
+                    : (isPendingRecruiter ? 'Pending Approval / Disabled' : 'Disabled');
+                const enableBtnText = isPendingRecruiter ? 'Approve / Enable' : 'Enable';
+
                 const actionHtml = isSelf
                     ? `<span style="font-size: 0.75rem; color: var(--slate-400);">Current User</span>`
                     : (u.enabled
                         ? `<button class="btn-outline btn-danger" onclick="toggleUserStatus(${u.id}, '${escapeHtml(u.username)}')">Disable</button>`
-                        : `<button class="btn-outline btn-success" onclick="toggleUserStatus(${u.id}, '${escapeHtml(u.username)}')">Enable</button>`);
+                        : `<button class="btn-outline btn-success" onclick="toggleUserStatus(${u.id}, '${escapeHtml(u.username)}')">${enableBtnText}</button>`);
 
                 tr.innerHTML = `
                     <td>
@@ -872,7 +878,7 @@
                     <td><span class="role-tag role-${role}">${role}</span></td>
                     <td>
                         <span class="status-badge ${u.enabled ? 'account-active' : 'account-disabled'}">
-                            ${u.enabled ? 'Active' : 'Disabled'}
+                            ${statusLabel}
                         </span>
                     </td>
                     <td style="text-align: right;">${actionHtml}</td>
