@@ -69,6 +69,61 @@ class JobServiceImplTest {
         assertThat(created.getOpenPositions()).isEqualTo(1);
         assertThat(created.getRequiredSkills()).containsExactly("Java");
         assertThat(created.getActive()).isTrue();
+        assertThat(created.getPublished()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Should publish an open vacancy")
+    void shouldPublishOpenJob() {
+        Job job = existingJob(true);
+        job.setPublished(false);
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(job));
+        returnSavedJob();
+
+        assertThat(jobService.publishJob(1L).getPublished()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Should refuse to publish a closed vacancy")
+    void shouldNotPublishClosedJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(false)));
+
+        assertThatThrownBy(() -> jobService.publishJob(1L))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(jobRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should unpublish a vacancy without closing it")
+    void shouldUnpublishJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(true)));
+        returnSavedJob();
+
+        JobResponseDto unpublished = jobService.unpublishJob(1L);
+
+        assertThat(unpublished.getPublished()).isFalse();
+        assertThat(unpublished.getActive()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Should fail to publish a vacancy that does not exist")
+    void shouldThrowWhenPublishingMissingJob() {
+        when(jobRepository.findById(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> jobService.publishJob(9L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Should hide an unpublished vacancy from candidates")
+    void shouldHideUnpublishedJobFromCandidate() {
+        signInAs("ROLE_CANDIDATE");
+        Job job = existingJob(true);
+        job.setPublished(false);
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(job));
+
+        assertThatThrownBy(() -> jobService.getJobById(1L))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -174,11 +229,87 @@ class JobServiceImplTest {
     @Test
     @DisplayName("Should list the active vacancies")
     void shouldListActiveJobs() {
-        when(jobRepository.findByActiveTrueOrderByCreatedAtDesc()).thenReturn(List.of(existingJob(true)));
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(existingJob(true)));
 
         assertThat(jobService.getActiveJobs())
                 .extracting(JobResponseDto::getTitle)
                 .containsExactly("Backend Engineer");
+    }
+
+    @Test
+    @DisplayName("Should close an open vacancy")
+    void shouldCloseJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(true)));
+        returnSavedJob();
+
+        assertThat(jobService.closeJob(1L).getActive()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Should reopen a closed vacancy as unpublished")
+    void shouldReopenClosedJobAsUnpublished() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(false)));
+        returnSavedJob();
+
+        JobResponseDto reopened = jobService.reopenJob(1L);
+
+        assertThat(reopened.getActive()).isTrue();
+        assertThat(reopened.getPublished()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Should refuse to reopen a vacancy that is already open")
+    void shouldNotReopenOpenJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(true)));
+
+        assertThatThrownBy(() -> jobService.reopenJob(1L))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(jobRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should fail to close a vacancy that does not exist")
+    void shouldThrowWhenClosingMissingJob() {
+        when(jobRepository.findById(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> jobService.closeJob(9L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Should hide an expired vacancy from candidates")
+    void shouldHideExpiredJobFromCandidate() {
+        signInAs("ROLE_CANDIDATE");
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(jobWithDeadline(LocalDate.now().minusDays(1))));
+
+        assertThatThrownBy(() -> jobService.getJobById(1L))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Should still show a vacancy to candidates on its deadline day")
+    void shouldShowJobOnDeadlineDay() {
+        signInAs("ROLE_CANDIDATE");
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(jobWithDeadline(LocalDate.now())));
+
+        assertThat(jobService.getJobById(1L).getId()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("Should refuse to publish a vacancy whose deadline has passed")
+    void shouldNotPublishExpiredJob() {
+        when(jobRepository.findById(1L)).thenReturn(Optional.of(jobWithDeadline(LocalDate.now().minusDays(1))));
+
+        assertThatThrownBy(() -> jobService.publishJob(1L))
+                .isInstanceOf(InvalidRequestException.class);
+        verify(jobRepository, never()).save(any());
+    }
+
+    private Job jobWithDeadline(LocalDate deadline) {
+        Job job = existingJob(true);
+        job.setApplicationDeadline(deadline);
+        return job;
     }
 
     private void returnSavedJob() {

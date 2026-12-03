@@ -190,6 +190,76 @@ class JobControllerTest {
         verifyNoInteractions(jobService);
     }
 
+    @Test
+    @WithMockUser(roles = "RECRUITER")
+    @DisplayName("PUT /api/jobs/{id}/publish - Recruiter can publish a vacancy")
+    void shouldPublishJob() throws Exception {
+        when(jobService.publishJob(1L))
+                .thenReturn(JobResponseDto.builder().id(1L).published(true).build());
+
+        mockMvc.perform(put("/api/jobs/1/publish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.published").value(true));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("PUT /api/jobs/{id}/unpublish - Admin can unpublish a vacancy")
+    void shouldUnpublishJob() throws Exception {
+        when(jobService.unpublishJob(1L))
+                .thenReturn(JobResponseDto.builder().id(1L).published(false).build());
+
+        mockMvc.perform(put("/api/jobs/1/unpublish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.published").value(false));
+    }
+
+    @Test
+    @WithMockUser(roles = "CANDIDATE")
+    @DisplayName("PUT /api/jobs/{id}/publish and /unpublish - Candidate is forbidden")
+    void shouldForbidCandidatePublishing() throws Exception {
+        mockMvc.perform(put("/api/jobs/1/publish"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/jobs/1/unpublish"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(jobService);
+    }
+
+    @Test
+    @WithMockUser(roles = "RECRUITER")
+    @DisplayName("PUT /api/jobs/{id}/close - Recruiter can close a vacancy")
+    void shouldCloseJob() throws Exception {
+        when(jobService.closeJob(1L)).thenReturn(response(false));
+
+        mockMvc.perform(put("/api/jobs/1/close"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("PUT /api/jobs/{id}/reopen - Admin can reopen a vacancy")
+    void shouldReopenJob() throws Exception {
+        when(jobService.reopenJob(1L)).thenReturn(response(true));
+
+        mockMvc.perform(put("/api/jobs/1/reopen"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    @WithMockUser(roles = "CANDIDATE")
+    @DisplayName("PUT /api/jobs/{id}/close and /reopen - Candidate is forbidden")
+    void shouldForbidCandidateClosingAndReopening() throws Exception {
+        mockMvc.perform(put("/api/jobs/1/close"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/jobs/1/reopen"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(jobService);
+    }
+
     private String json(JobRequestDto request) throws Exception {
         return objectMapper.writeValueAsString(request);
     }

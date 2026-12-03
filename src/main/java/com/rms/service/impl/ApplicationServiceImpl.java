@@ -54,7 +54,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Candidate profile must be created before applying for jobs"));
 
         Job job = jobRepository.findById(request.getJobId())
-                .filter(Job::getActive)
+                .filter(Job::isVisibleToCandidates)
                 .orElseThrow(() -> new ResourceNotFoundException("Job vacancy not found or no longer active with ID: " + request.getJobId()));
 
         if (applicationRepository.existsByCandidateProfileIdAndJobId(candidateProfile.getId(), job.getId())) {
