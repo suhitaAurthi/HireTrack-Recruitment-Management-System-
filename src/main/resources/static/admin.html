@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HireTrack - Admin Oversight</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-light: #eff6ff;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-700: #334155;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-400: #94a3b8;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+            --emerald-600: #059669;
+            --emerald-50: #ecfdf5;
+            --amber-600: #d97706;
+            --amber-50: #fffbeb;
+            --purple-600: #7c3aed;
+            --purple-50: #f5f3ff;
+            --rose-600: #e11d48;
+            --rose-50: #fff1f2;
+            --radius: 10px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: #fbfcfd;
+            background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            color: var(--slate-900);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .nav-content {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .brand-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--slate-900);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.025em;
+        }
+
+        .brand-logo-sq {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: 800;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--slate-500);
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all 0.15s;
+        }
+
+        .nav-link:hover {
+            color: var(--slate-900);
+            background: var(--slate-100);
+        }
+
+        .nav-link.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .user-identity {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8125rem;
+            color: var(--slate-700);
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-weight: 500;
+        }
+
+        .role-tag {
+            font-size: 0.6875rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            letter-spacing: 0.04em;
+        }
+
+        .role-ADMIN { background: #faf5ff; color: #7e22ce; }
+        .role-RECRUITER { background: var(--emerald-50); color: var(--emerald-600); }
+        .role-CANDIDATE { background: var(--primary-light); color: var(--primary); }
+
+        .btn-text {
+            background: transparent;
+            border: none;
+            font-size: 0.8125rem;
+            color: var(--slate-500);
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+
+        .btn-text:hover { color: var(--slate-900); background: var(--slate-100); }
+
+        /* Page Container */
+        .page-container {
+            max-width: 1120px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            flex: 1;
+        }
+
+        /* Alert Toast */
+        .alert-banner {
+            padding: 0.75rem 1.25rem;
+            border-radius: var(--radius);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 1.5rem;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .alert-success { background: var(--emerald-50); border: 1px solid #bbf7d0; color: var(--emerald-600); }
+        .alert-error { background: var(--rose-50); border: 1px solid #fecdd3; color: var(--rose-600); }
+
+        /* Page Header */
+        .page-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--slate-900);
+        }
+
+        .page-subtitle {
+            font-size: 0.875rem;
+            color: var(--slate-500);
+            margin-top: 4px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.85);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--slate-900);
+            margin-top: 4px;
+        }
+
+        .stat-sub {
+            font-size: 0.725rem;
+            color: var(--slate-400);
+            margin-top: 2px;
+        }
+
+        /* Editorial Cards */
+        .editorial-card {
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.85);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 4px 14px -4px rgba(15, 23, 42, 0.03);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--slate-100);
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--slate-900);
+        }
+
+        .card-caption {
+            font-size: 0.8rem;
+            color: var(--slate-400);
+        }
+
+        /* Filters & Inputs */
+        .filter-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-pills {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-pill {
+            background: var(--slate-100);
+            color: var(--slate-600);
+            border: 1px solid transparent;
+            padding: 6px 12px;
+            border-radius: 9999px;
+            font-size: 0.775rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .filter-pill:hover { background: var(--slate-200); color: var(--slate-900); }
+
+        .filter-pill.active {
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .search-input {
+            padding: 0.5rem 0.875rem;
+            font-size: 0.85rem;
+            color: var(--slate-900);
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius);
+            min-width: 240px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.875rem;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            background: var(--slate-50);
+            color: var(--slate-600);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--slate-200);
+        }
+
+        .data-table th:first-child { border-top-left-radius: 8px; }
+        .data-table th:last-child { border-top-right-radius: 8px; text-align: right; }
+
+        .data-table td {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid var(--slate-100);
+            vertical-align: middle;
+        }
+
+        .data-table tr:hover td { background-color: #fafbfc; }
+
+        /* Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 0.725rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .status-SUBMITTED { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+        .status-UNDER_REVIEW { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+        .status-SHORTLISTED { background: #f5f3ff; color: #7c3aed; border: 1px solid #ddd6fe; }
+        .status-INTERVIEW_SCHEDULED { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+        .status-HIRED { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+        .status-REJECTED { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
+        .status-WITHDRAWN { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+        .account-active { background: var(--emerald-50); color: var(--emerald-600); border: 1px solid #a7f3d0; }
+        .account-disabled { background: var(--rose-50); color: var(--rose-600); border: 1px solid #fecdd3; }
+
+        /* Buttons */
+        .btn-outline {
+            background: #ffffff;
+            color: var(--slate-700);
+            border: 1px solid var(--slate-200);
+            padding: 0.4rem 0.8rem;
+            font-size: 0.775rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-outline:hover { background: var(--slate-100); color: var(--slate-900); }
+        .btn-danger { color: var(--rose-600); border-color: #fecdd3; }
+        .btn-danger:hover { background: var(--rose-50); color: var(--rose-600); }
+        .btn-success { color: var(--emerald-600); border-color: #a7f3d0; }
+        .btn-success:hover { background: var(--emerald-50); color: var(--emerald-600); }
+
+        /* Skeleton & Empty States */
+        .skeleton-block {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 6px;
+            height: 44px;
+            margin-bottom: 0.75rem;
+        }
+
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        .empty-state {
+            text-align: center;
+            padding: 2.5rem 1rem;
+            border: 1px dashed var(--slate-200);
+            border-radius: var(--radius);
+            background: var(--slate-50);
+            color: var(--slate-500);
+            font-size: 0.875rem;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .nav-links { display: none; }
+        }
+
+        @media (max-width: 600px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .data-table { display: block; overflow-x: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-nav">
+        <div class="nav-content">
+            <div class="nav-left">
+                <a href="/dashboard.html" class="brand-link">
+                    <div class="brand-logo-sq">H</div>
+                    <span>HireTrack</span>
+                </a>
+                <nav class="nav-links">
+                    <a href="/dashboard.html" class="nav-link">Dashboard</a>
+                    <a href="/admin.html" class="nav-link active">Admin Oversight</a>
+                    <a href="/interview/list.html" class="nav-link">Interviews</a>
+                    <a href="/analytics/dashboard.html" class="nav-link">Analytics</a>
+                    <a href="/notifications/list.html" class="nav-link">Notifications</a>
+                </nav>
+            </div>
+            <div class="nav-actions">
+                <div class="user-identity">
+                    <span id="headerUserName">Administrator</span>
+                    <span class="role-tag role-ADMIN">ADMIN</span>
+                </div>
+                <button class="btn-text" onclick="handleLogout()">Sign Out</button>
+            </div>
+        </div>
+    </header>
+    <script src="/js/navbar.js"></script>
+
+    <main class="page-container">
+        <div id="alertBox" class="alert-banner">
+            <span id="alertMessage"></span>
+        </div>
+
+        <div class="page-header">
+            <h1 class="page-title">Admin Oversight & Platform Governance</h1>
+            <p class="page-subtitle">Monitor all candidate requests, recruiter approvals and declines, and manage system user accounts.</p>
+        </div>
+
+        <!-- PLATFORM OVERVIEW STATS -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Applications</div>
+                <div class="stat-value" id="statTotal">--</div>
+                <div class="stat-sub">All candidate requests</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Pending Review</div>
+                <div class="stat-value" id="statPending" style="color: var(--amber-600);">--</div>
+                <div class="stat-sub">Submitted & under review</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Shortlisted</div>
+                <div class="stat-value" id="statShortlisted" style="color: var(--purple-600);">--</div>
+                <div class="stat-sub">Approved for interview</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Hired</div>
+                <div class="stat-value" id="statHired" style="color: var(--emerald-600);">--</div>
+                <div class="stat-sub">Final approvals</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Rejected / Declined</div>
+                <div class="stat-value" id="statRejected" style="color: var(--rose-600);">--</div>
+                <div class="stat-sub">Declined by recruiters</div>
+            </div>
+        </section>
+
+        <!-- ALL CANDIDATE REQUESTS & RECRUITER DECISIONS -->
+        <section class="editorial-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">All Candidate Requests & Recruiter Decisions</h2>
+                    <span class="card-caption">Complete audit view of every application and hiring decision across HireTrack</span>
+                </div>
+                <button class="btn-outline" onclick="loadApplications()">↻ Refresh</button>
+            </div>
+
+            <div class="filter-bar">
+                <div class="filter-pills" id="statusFilterPills">
+                    <button class="filter-pill active" onclick="setStatusFilter('ALL', this)">All</button>
+                    <button class="filter-pill" onclick="setStatusFilter('PENDING', this)">Pending</button>
+                    <button class="filter-pill" onclick="setStatusFilter('SHORTLISTED', this)">Shortlisted / Approved</button>
+                    <button class="filter-pill" onclick="setStatusFilter('HIRED', this)">Hired</button>
+                    <button class="filter-pill" onclick="setStatusFilter('REJECTED', this)">Rejected</button>
+                    <button class="filter-pill" onclick="setStatusFilter('WITHDRAWN', this)">Withdrawn</button>
+                </div>
+                <input type="text" id="appSearchInput" class="search-input" oninput="renderApplications()" placeholder="Search candidate, job, or recruiter...">
+            </div>
+
+            <div id="appsSkeleton">
+                <div class="skeleton-block"></div>
+                <div class="skeleton-block"></div>
+                <div class="skeleton-block"></div>
+            </div>
+
+            <div id="appsError" class="alert-banner alert-error" style="display: none;">
+                <span>Failed to load platform applications.</span>
+                <button class="btn-outline btn-danger" onclick="loadApplications()">Retry</button>
+            </div>
+
+            <div id="appsEmpty" class="empty-state" style="display: none;">
+                No candidate applications match the selected filter.
+            </div>
+
+            <div id="appsTableWrap" style="display: none; overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Position & Department</th>
+                            <th>Submitted</th>
+                            <th>Decision / Status</th>
+                            <th>Actioned By (Recruiter)</th>
+                            <th>Recruiter Notes & Evaluation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- USER ACCOUNT MANAGEMENT -->
+        <section class="editorial-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">User Account Management</h2>
+                    <span class="card-caption">Enable or disable platform access for candidates, recruiters, and admins</span>
+                </div>
+                <button class="btn-outline" onclick="loadUsers()">↻ Refresh</button>
+            </div>
+
+            <div id="usersSkeleton">
+                <div class="skeleton-block"></div>
+                <div class="skeleton-block"></div>
+            </div>
+
+            <div id="usersError" class="alert-banner alert-error" style="display: none;">
+                <span>Failed to load user accounts.</span>
+                <button class="btn-outline btn-danger" onclick="loadUsers()">Retry</button>
+            </div>
+
+            <div id="usersTableWrap" style="display: none; overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Account Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentAdminUsername = '';
+        let allApplications = [];
+        let feedbackByAppId = {};
+        let interviewsByAppId = {};
+        let activeStatusFilter = 'ALL';
+
+        function showAlert(msg, isSuccess = true) {
+            const box = document.getElementById('alertBox');
+            box.className = 'alert-banner ' + (isSuccess ? 'alert-success' : 'alert-error');
+            document.getElementById('alertMessage').textContent = msg;
+            box.style.display = 'flex';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function initAdminPage() {
+            try {
+                const res = await fetch('/api/auth/me');
+                if (!res.ok) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                const user = await res.json();
+                const isAdmin = user.roles && user.roles.includes('ROLE_ADMIN');
+                if (!isAdmin) {
+                    window.location.replace('/dashboard.html');
+                    return;
+                }
+                currentAdminUsername = user.username;
+                const displayName = user.firstName ? `${user.firstName} ${user.lastName}` : user.username;
+                document.getElementById('headerUserName').textContent = displayName;
+
+                loadApplications();
+                loadUsers();
+            } catch (e) {
+                window.location.replace('/login.html');
+            }
+        }
+
+        async function loadApplications() {
+            const skeleton = document.getElementById('appsSkeleton');
+            const errBox = document.getElementById('appsError');
+            const wrap = document.getElementById('appsTableWrap');
+            const empty = document.getElementById('appsEmpty');
+
+            skeleton.style.display = 'block';
+            errBox.style.display = 'none';
+            wrap.style.display = 'none';
+            empty.style.display = 'none';
+
+            try {
+                const [appsRes, interviewsRes, feedbackRes] = await Promise.all([
+                    fetch('/api/applications'),
+                    fetch('/api/interviews').catch(() => null),
+                    fetch('/api/feedback').catch(() => null)
+                ]);
+                skeleton.style.display = 'none';
+                if (!appsRes.ok) {
+                    errBox.style.display = 'flex';
+                    return;
+                }
+                allApplications = await appsRes.json();
+
+                interviewsByAppId = {};
+                if (interviewsRes && interviewsRes.ok) {
+                    const interviews = await interviewsRes.json();
+                    interviews.forEach(iv => {
+                        if (iv.applicationId) {
+                            if (!interviewsByAppId[iv.applicationId]) interviewsByAppId[iv.applicationId] = [];
+                            interviewsByAppId[iv.applicationId].push(iv);
+                        }
+                    });
+                }
+
+                feedbackByAppId = {};
+                if (feedbackRes && feedbackRes.ok) {
+                    const feedbacks = await feedbackRes.json();
+                    feedbacks.forEach(fb => {
+                        if (fb.applicationId) {
+                            if (!feedbackByAppId[fb.applicationId]) feedbackByAppId[fb.applicationId] = [];
+                            feedbackByAppId[fb.applicationId].push(fb);
+                        }
+                    });
+                }
+
+                updateStats(allApplications);
+                renderApplications();
+            } catch (e) {
+                skeleton.style.display = 'none';
+                errBox.style.display = 'flex';
+            }
+        }
+
+        function updateStats(apps) {
+            const total = apps.length;
+            const pending = apps.filter(a => a.status === 'SUBMITTED' || a.status === 'UNDER_REVIEW').length;
+            const shortlisted = apps.filter(a => a.status === 'SHORTLISTED' || a.status === 'INTERVIEW_SCHEDULED').length;
+            const hired = apps.filter(a => a.status === 'HIRED').length;
+            const rejected = apps.filter(a => a.status === 'REJECTED').length;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statPending').textContent = pending;
+            document.getElementById('statShortlisted').textContent = shortlisted;
+            document.getElementById('statHired').textContent = hired;
+            document.getElementById('statRejected').textContent = rejected;
+        }
+
+        function setStatusFilter(status, btn) {
+            activeStatusFilter = status;
+            document.querySelectorAll('#statusFilterPills .filter-pill').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            renderApplications();
+        }
+
+        function renderApplications() {
+            const query = (document.getElementById('appSearchInput').value || '').toLowerCase().trim();
+            const tbody = document.getElementById('appsTableBody');
+            const wrap = document.getElementById('appsTableWrap');
+            const empty = document.getElementById('appsEmpty');
+
+            const filtered = allApplications.filter(app => {
+                if (activeStatusFilter === 'PENDING' && !(app.status === 'SUBMITTED' || app.status === 'UNDER_REVIEW')) return false;
+                if (activeStatusFilter === 'SHORTLISTED' && !(app.status === 'SHORTLISTED' || app.status === 'INTERVIEW_SCHEDULED')) return false;
+                if (activeStatusFilter !== 'ALL' && activeStatusFilter !== 'PENDING' && activeStatusFilter !== 'SHORTLISTED' && app.status !== activeStatusFilter) return false;
+
+                if (query) {
+                    const hay = `${app.candidateFullName || ''} ${app.candidateUsername || ''} ${app.jobTitle || ''} ${app.jobDepartment || ''} ${app.reviewedByFullName || ''} ${app.reviewedByUsername || ''} ${app.lastActionSummary || ''}`.toLowerCase();
+                    return hay.includes(query);
+                }
+                return true;
+            });
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                wrap.style.display = 'none';
+                empty.style.display = 'block';
+                return;
+            }
+
+            empty.style.display = 'none';
+            wrap.style.display = 'block';
+
+            filtered.forEach(app => {
+                const tr = document.createElement('tr');
+                const dateStr = app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'Recent';
+                const updatedStr = app.updatedAt ? new Date(app.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+                // Recruiter / Actor column
+                let actorHtml = '';
+                const appFeedbacks = feedbackByAppId[app.id] || [];
+                const appInterviews = interviewsByAppId[app.id] || [];
+
+                if (app.reviewedByUsername) {
+                    const roleTag = app.reviewedByRole || 'RECRUITER';
+                    actorHtml = `
+                        <div style="font-weight: 600; color: var(--slate-900); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span>${escapeHtml(app.reviewedByFullName || app.reviewedByUsername)}</span>
+                            <span class="role-tag role-${escapeHtml(roleTag)}">${escapeHtml(roleTag)}</span>
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--slate-500);">@${escapeHtml(app.reviewedByUsername)}${updatedStr ? ' · ' + updatedStr : ''}</div>
+                        ${app.lastActionSummary ? `<div style="font-size: 0.74rem; color: var(--primary); font-weight: 600; margin-top: 2px;">${escapeHtml(app.lastActionSummary)}</div>` : ''}
+                    `;
+                } else if (app.status === 'WITHDRAWN') {
+                    actorHtml = `
+                        <div style="font-weight: 600; color: var(--slate-600);">Candidate Self-Action</div>
+                        <div style="font-size: 0.75rem; color: var(--slate-400);">${escapeHtml(app.lastActionSummary || 'Withdrawn by candidate')}</div>
+                    `;
+                } else if (appInterviews.length > 0) {
+                    const latestIv = appInterviews[appInterviews.length - 1];
+                    actorHtml = `
+                        <div style="font-weight: 600; color: var(--slate-900);">${escapeHtml(latestIv.interviewerFullName || 'Assigned Recruiter')}</div>
+                        <div style="font-size: 0.75rem; color: var(--primary);">Interviewer (${escapeHtml(latestIv.status)})</div>
+                    `;
+                } else {
+                    actorHtml = `
+                        <span style="font-size: 0.78rem; color: var(--slate-400);">Awaiting recruiter action</span>
+                        ${app.lastActionSummary ? `<div style="font-size: 0.73rem; color: var(--slate-400); margin-top: 2px;">${escapeHtml(app.lastActionSummary)}</div>` : ''}
+                    `;
+                }
+
+                // Notes + Interview Evaluation summary
+                let notesHtml = app.recruiterNotes
+                    ? `<div>${escapeHtml(app.recruiterNotes)}</div>`
+                    : `<span style="color: var(--slate-400);">No recruiter notes</span>`;
+
+                if (appFeedbacks.length > 0) {
+                    const fbItems = appFeedbacks.map(fb => {
+                        const recColor = fb.recommendation === 'HIRE' ? '#059669' : (fb.recommendation === 'REJECT' ? '#e11d48' : '#d97706');
+                        return `<div style="margin-top: 5px; padding: 4px 8px; background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 6px; font-size: 0.75rem;">
+                            <strong style="color: ${recColor};">${escapeHtml(fb.recommendation)}</strong>
+                            (Score: ${fb.overallScore != null ? Number(fb.overallScore).toFixed(1) : '--'}/100)
+                            by <strong>${escapeHtml(fb.interviewerFullName || 'Interviewer')}</strong>
+                        </div>`;
+                    }).join('');
+                    notesHtml += fbItems;
+                }
+
+                tr.innerHTML = `
+                    <td>
+                        <div style="font-weight: 600; color: var(--slate-900);">${escapeHtml(app.candidateFullName || app.candidateUsername)}</div>
+                        <div style="font-size: 0.75rem; color: var(--slate-400);">@${escapeHtml(app.candidateUsername)} · ${escapeHtml(app.candidateEmail || '')}</div>
+                    </td>
+                    <td>
+                        <div style="font-weight: 600; color: var(--slate-800);">${escapeHtml(app.jobTitle)}</div>
+                        <div style="font-size: 0.75rem; color: var(--slate-400);">${escapeHtml(app.jobDepartment || '')}</div>
+                    </td>
+                    <td style="font-size: 0.8rem; color: var(--slate-600);">${dateStr}</td>
+                    <td><span class="status-badge status-${app.status}">${app.status}</span></td>
+                    <td style="min-width: 210px;">${actorHtml}</td>
+                    <td style="font-size: 0.8rem; color: var(--slate-600); max-width: 280px;">${notesHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadUsers() {
+            const skeleton = document.getElementById('usersSkeleton');
+            const errBox = document.getElementById('usersError');
+            const wrap = document.getElementById('usersTableWrap');
+
+            skeleton.style.display = 'block';
+            errBox.style.display = 'none';
+            wrap.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/admin/users');
+                skeleton.style.display = 'none';
+                if (!res.ok) {
+                    errBox.style.display = 'flex';
+                    return;
+                }
+                const users = await res.json();
+                renderUsers(users);
+            } catch (e) {
+                skeleton.style.display = 'none';
+                errBox.style.display = 'flex';
+            }
+        }
+
+        function renderUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            const wrap = document.getElementById('usersTableWrap');
+            tbody.innerHTML = '';
+            wrap.style.display = 'block';
+
+            users.forEach(u => {
+                const tr = document.createElement('tr');
+                const role = (u.roles && u.roles.length > 0) ? u.roles[0].replace('ROLE_', '') : 'USER';
+                const fullName = u.firstName ? `${u.firstName} ${u.lastName || ''}`.trim() : u.username;
+                const isSelf = u.username === currentAdminUsername;
+
+                const isPendingRecruiter = (!u.enabled && role === 'RECRUITER');
+                const statusLabel = u.enabled
+                    ? 'Active'
+                    : (isPendingRecruiter ? 'Pending Approval / Disabled' : 'Disabled');
+                const enableBtnText = isPendingRecruiter ? 'Approve / Enable' : 'Enable';
+
+                const actionHtml = isSelf
+                    ? `<span style="font-size: 0.75rem; color: var(--slate-400);">Current User</span>`
+                    : (u.enabled
+                        ? `<button class="btn-outline btn-danger" onclick="toggleUserStatus(${u.id}, '${escapeHtml(u.username)}')">Disable</button>`
+                        : `<button class="btn-outline btn-success" onclick="toggleUserStatus(${u.id}, '${escapeHtml(u.username)}')">${enableBtnText}</button>`);
+
+                tr.innerHTML = `
+                    <td>
+                        <div style="font-weight: 600; color: var(--slate-900);">${escapeHtml(fullName)}</div>
+                        <div style="font-size: 0.75rem; color: var(--slate-400);">@${escapeHtml(u.username)}</div>
+                    </td>
+                    <td style="font-size: 0.85rem; color: var(--slate-600);">${escapeHtml(u.email)}</td>
+                    <td><span class="role-tag role-${role}">${role}</span></td>
+                    <td>
+                        <span class="status-badge ${u.enabled ? 'account-active' : 'account-disabled'}">
+                            ${statusLabel}
+                        </span>
+                    </td>
+                    <td style="text-align: right;">${actionHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function toggleUserStatus(userId, username) {
+            try {
+                const res = await fetch(`/api/admin/users/${userId}/toggle-status`, { method: 'PUT' });
+                if (res.ok) {
+                    const updated = await res.json();
+                    showAlert(`Account @${username} is now ${updated.enabled ? 'Enabled' : 'Disabled'}.`, true);
+                    loadUsers();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showAlert(err.message || 'Could not update user status.', false);
+                }
+            } catch (e) {
+                showAlert('Network error updating user status.', false);
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+            } finally {
+                window.location.replace('/login.html');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initAdminPage);
+    </script>
+</body>
+</html>

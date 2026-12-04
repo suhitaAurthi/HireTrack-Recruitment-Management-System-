@@ -1,14 +1,25 @@
 # HireTrack — Recruitment Management System (CSE 3220)
 
-HireTrack is a Spring Boot 3 recruitment management platform covering the complete hiring lifecycle: job vacancy management, candidate registration and applications, interview scheduling and evaluation, candidate ranking, in-app notifications, and recruitment analytics.
+HireTrack is a Spring Boot 3 enterprise recruitment management platform covering the complete hiring lifecycle: job vacancy management, candidate registration and applications, interview scheduling and evaluation, candidate ranking, in-app notifications, recruitment analytics, and platform governance.
 
 ## Tech Stack
-- **Backend:** Java 21, Spring Boot 3.3.5 (Web, Data JPA, Security, Validation), Lombok
-- **Database:** H2 (default in-memory for local dev/testing) & PostgreSQL (via environment variables)
-- **Frontend:** HTML5, CSS3, Vanilla JS, Thymeleaf-ready templates, Chart.js 4 (via CDN)
-- **Testing & CI:** JUnit 5, Mockito, Spring MockMvc, GitHub Actions
+- **Backend:** Java 21, Spring Boot 3.3.5 (Web, Data JPA, Security, Validation), Hibernate ORM 6.5, Lombok
+- **Database:** H2 (default in-memory for local dev/testing) & PostgreSQL 16 (Docker / Production via environment variables)
+- **Frontend:** Multi-page HTML5, CSS3 (Linear/Notion editorial design system, Plus Jakarta Sans), Vanilla JS, Chart.js 4 (via CDN)
+- **DevOps, Testing & CI:** Multi-stage Docker & Docker Compose, JUnit 5, Mockito, Spring MockMvc, GitHub Actions
 
 ## Running Locally
+
+### Option 1: Docker Compose (Spring Boot + PostgreSQL 16)
+```bash
+docker-compose up --build
+# Stop containers:
+docker-compose down
+```
+- **Application UI & API:** `http://localhost:8080`
+- **PostgreSQL:** `localhost:5432` (`db: hiretrack`, `user: hiretrack_user`, `password: hiretrack_pass`)
+
+### Option 2: Maven Wrapper (H2 In-Memory DB)
 ```powershell
 # Run all unit and integration tests
 .\mvnw.cmd clean test
@@ -22,6 +33,16 @@ HireTrack is a Spring Boot 3 recruitment management platform covering the comple
 
 > Configure PostgreSQL via environment variables (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SPRING_DATASOURCE_DRIVER_CLASS_NAME`). Never commit credentials.
 
+## Pre-Seeded Demo Accounts
+On startup, `DataInitializer` seeds ready-to-use accounts, active vacancies, and sample applications:
+
+| Role | Username | Password | Default Landing Page & Capabilities |
+|---|---|---|---|
+| **Admin** | `admin` | `admin123` | `/admin.html` — Platform KPIs, recruiter action audit trail, user Enable/Disable & recruiter approval. |
+| **Recruiter** | `recruiter` | `recruiter123` | `/dashboard.html` — Hiring pipeline, job management, talent directory, interviews, rankings & analytics. |
+| **Candidate** | `candidate` | `candidate123` | `/dashboard.html` — Pre-populated profile (Sarah Connor), open vacancies, application tracking & CV upload. |
+| **Candidate** | `dev_marcus` | `marcus123` | `/dashboard.html` — Pre-populated profile (Marcus Chen, Cloud & DevOps Architect). |
+
 ---
 
 ## Module 1 — Job & Vacancy Management (Member 1)
@@ -29,8 +50,35 @@ HireTrack is a Spring Boot 3 recruitment management platform covering the comple
 
 ---
 
-## Module 2 — Authentication, Candidate Profiles & Applications (Member 2)
-*Reserved for Member 2's module documentation (`feature/candidate-application`).*
+## Module 2 — Authentication, Candidate Profiles, Applications & Admin Governance (Member 2)
+
+### 1. Authentication, RBAC & Recruiter Approval Gate
+- Session-based authentication (`/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`) with **BCrypt** password hashing (10 rounds) and role-based access control (`ROLE_ADMIN`, `ROLE_RECRUITER`, `ROLE_CANDIDATE`).
+- **Privilege Escalation Prevention:** Candidates are enabled immediately (`enabled = true`), whereas self-registered Recruiters start **Disabled (`Pending Approval`)** until verified and approved by an Administrator on `/admin.html`. Public `ROLE_ADMIN` self-registration is strictly blocked (`403 Forbidden`).
+
+### 2. Candidate Profile & CV Storage
+- Candidates manage their headline, career summary, contact info, education, work experience, and canonical technical skills (`/api/candidate/profile`, `/me`).
+- Secure `PDF` / `DOCX` resume upload and download (`/api/candidate/profile/resume`, `/{id}/resume`, max 5 MB) backed by decoupled storage adapters and privacy-checked access proxies.
+- Recruiters and Admins can search and inspect candidate profiles and download CVs from the **Talent Search Directory**.
+
+### 3. Application Pipeline & Duplicate Prevention
+- Candidates apply to open, published vacancies before their deadline (`POST /api/applications/apply`), track real-time status (`SUBMITTED`, `UNDER_REVIEW`, `SHORTLISTED`, `INTERVIEW_SCHEDULED`, `HIRED`, `REJECTED`, `WITHDRAWN`), view feedback notes, or withdraw open applications (`PUT /api/applications/{id}/withdraw`).
+- **Duplicate Application Prevention:** Enforced at the UI, service layer (`DuplicateResourceException`), and database level via unique constraint `uk_candidate_job (candidate_id, job_id)`.
+
+### 4. Admin Oversight & Recruiter Action Audit (`/admin.html`)
+- **Platform Governance KPIs:** Live metrics for Total Applications, Pending Reviews, Shortlisted, Hired, and Rejected counts.
+- **Recruiter Decision Audit Trail:** Tracks `reviewedBy` and `lastActionSummary` on applications and cross-references interview evaluations so Administrators can audit **which specific recruiter** reviewed, shortlisted, scheduled, evaluated, hired, or rejected each candidate.
+- **User Account Management (`/api/admin/users`):** Approve pending recruiter sign-ups and enable/disable accounts (with self-disable protection).
+
+### 5. Implemented GoF Design Patterns (6 Patterns)
+| # | Pattern | Classes | Domain Justification |
+|---|---|---|---|
+| 1 | **Singleton** | Spring Beans, `BCryptPasswordEncoder`, `SecurityConfig` | Single thread-safe instances of cryptographic encoders and security filter chains. |
+| 2 | **Flyweight** | `Skill`, `SkillFlyweightFactory` | Pools canonical skill instances in memory across candidate profiles and job requirements. |
+| 3 | **Adapter** | `ResumeStorageAdapter`, `LocalDiskStorageAdapter` | Decouples resume file I/O from local disk vs. cloud object storage (e.g., S3). |
+| 4 | **Proxy** | `CandidateProfileAccessProxy` | Protection proxy enforcing RBAC/ownership checks on candidate profile and CV downloads. |
+| 5 | **Factory** | `ApplicationFactory` | Encapsulates `Application` creation, cover letter sanitization, and `SUBMITTED` state defaults. |
+| 6 | **Bridge** | `ApplicationNotification`, `NotificationSender` | Decouples notification abstractions (`CandidateStatusNotification`) from delivery channels (`EmailNotificationSender`, `InAppNotificationSender`). |
 
 ---
 

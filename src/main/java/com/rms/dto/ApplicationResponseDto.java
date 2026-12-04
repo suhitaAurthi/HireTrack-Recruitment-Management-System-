@@ -29,6 +29,10 @@ public class ApplicationResponseDto {
     private ApplicationStatus status;
     private String coverLetter;
     private String recruiterNotes;
+    private String reviewedByUsername;
+    private String reviewedByFullName;
+    private String reviewedByRole;
+    private String lastActionSummary;
     private LocalDateTime appliedAt;
     private LocalDateTime updatedAt;
 }

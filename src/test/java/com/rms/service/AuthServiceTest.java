@@ -156,4 +156,49 @@ class AuthServiceTest {
         assertThat(response.getUsername()).isEqualTo("john_doe");
         assertThat(response.getRoles()).contains("ROLE_CANDIDATE");
     }
+
+    @Test
+    @DisplayName("Recruiter self-registration should start disabled (pending Admin approval)")
+    void shouldCreateRecruiterAsDisabledPendingAdminApproval() {
+        RegisterRequestDto recruiterReq = RegisterRequestDto.builder()
+                .username("new_recruiter")
+                .email("rec@company.com")
+                .password("plainPassword123")
+                .firstName("Alex")
+                .lastName("Recruiter")
+                .role(RoleType.ROLE_RECRUITER)
+                .build();
+
+        Role recruiterRole = Role.builder().id(2L).name(RoleType.ROLE_RECRUITER).build();
+        when(userRepository.existsByUsername("new_recruiter")).thenReturn(false);
+        when(userRepository.existsByEmail("rec@company.com")).thenReturn(false);
+        when(roleRepository.findByName(RoleType.ROLE_RECRUITER)).thenReturn(Optional.of(recruiterRole));
+        when(passwordEncoder.encode("plainPassword123")).thenReturn("$2a$10$hash");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserResponseDto response = authService.register(recruiterReq);
+
+        assertThat(response.isEnabled()).isFalse();
+        assertThat(response.getRoles()).contains("ROLE_RECRUITER");
+    }
+
+    @Test
+    @DisplayName("Public self-registration as ROLE_ADMIN should be rejected with AccessDeniedException")
+    void shouldRejectSelfRegistrationAsAdmin() {
+        RegisterRequestDto adminReq = RegisterRequestDto.builder()
+                .username("fake_admin")
+                .email("fake@admin.com")
+                .password("plainPassword123")
+                .role(RoleType.ROLE_ADMIN)
+                .build();
+
+        when(userRepository.existsByUsername("fake_admin")).thenReturn(false);
+        when(userRepository.existsByEmail("fake@admin.com")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.register(adminReq))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class)
+                .hasMessageContaining("Administrator accounts cannot be self-registered");
+
+        verify(userRepository, never()).save(any(User.class));
+    }
 }

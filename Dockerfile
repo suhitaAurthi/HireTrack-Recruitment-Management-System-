@@ -1,29 +1,47 @@
-# ---------- Stage 1: build the jar with the Maven wrapper ----------
-FROM eclipse-temurin:21-jdk AS build
+# ==============================================================================
+# Multi-Stage Dockerfile for HireTrack (Spring Boot 3.3 + Java 21)
+# Combines Alpine layered runtime (Member 2) with Render & Windows fixes (develop)
+# ==============================================================================
+
+# ---------- Stage 1: Build & extract Spring Boot layers ----------
+FROM eclipse-temurin:21-jdk-alpine AS builder
+WORKDIR /workspace
+
+# Copy Maven wrapper and POM first for dependency layer caching
+COPY pom.xml mvnw ./
+COPY .mvn .mvn
+
+# Strip Windows CRLF line endings from mvnw, make executable, and cache dependencies
+RUN sed -i 's/\r$//' mvnw && chmod +x ./mvnw && ./mvnw dependency:go-offline -B || true
+
+# Copy source and package executable JAR
+COPY src src
+RUN ./mvnw clean package -DskipTests -B
+
+# Extract fat JAR layers for optimal Docker layer caching
+RUN java -Djarmode=layertools -jar target/*.jar extract --destination target/extracted
+
+# ---------- Stage 2: Lightweight, non-root runtime image ----------
+FROM eclipse-temurin:21-jre-alpine AS runner
 WORKDIR /app
 
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-# mvnw may have Windows line endings / no exec bit when committed from Windows
-RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
-
-COPY src ./src
-RUN ./mvnw -B package -DskipTests
-
-# ---------- Stage 2: small runtime image ----------
-FROM eclipse-temurin:21-jre
-WORKDIR /app
-
-RUN useradd --system --create-home spring \
+# Non-root user + persistent CV resume uploads directory
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup \
     && mkdir -p /app/uploads/resumes \
-    && chown -R spring:spring /app
+    && chown -R appuser:appgroup /app/uploads
 
-COPY --from=build --chown=spring:spring /app/target/*.jar app.jar
-USER spring
+# Copy layered Spring Boot application files from builder stage
+COPY --from=builder --chown=appuser:appgroup /workspace/target/extracted/dependencies/ ./
+COPY --from=builder --chown=appuser:appgroup /workspace/target/extracted/spring-boot-loader/ ./
+COPY --from=builder --chown=appuser:appgroup /workspace/target/extracted/snapshot-dependencies/ ./
+COPY --from=builder --chown=appuser:appgroup /workspace/target/extracted/application/ ./
 
-# Render's free instance has 512 MB RAM; keep the JVM inside it
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -Xss512k"
+USER appuser
 
-# Render injects PORT (10000 by default); locally the app falls back to 8081
+# Keep JVM comfortably inside Render's 512 MB free-tier RAM limit
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -Xss512k -Djava.security.egd=file:/dev/./urandom"
+
+# Render injects PORT (10000 by default); locally falls back to 8081
 EXPOSE 8081
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher"]

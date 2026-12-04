@@ -180,6 +180,7 @@ public class DataInitializer implements CommandLineRunner {
         if (applicationRepository.count() == 0 && job1 != null && job2 != null) {
             CandidateProfile candidateProfile1 = candidateProfileRepository.findByUserUsername("candidate").orElse(null);
             CandidateProfile candidateProfile2 = candidateProfileRepository.findByUserUsername("dev_marcus").orElse(null);
+            User recruiterUser = userRepository.findByUsername("recruiter").orElse(null);
 
             if (candidateProfile1 != null) {
                 applicationRepository.save(Application.builder()
@@ -188,6 +189,8 @@ public class DataInitializer implements CommandLineRunner {
                         .status(ApplicationStatus.UNDER_REVIEW)
                         .coverLetter("Excited to bring 5+ years of Java/Spring microservices and cloud experience to HireTrack.")
                         .recruiterNotes("Profile matches key technical requirements. Reviewing CV.")
+                        .reviewedBy(recruiterUser)
+                        .lastActionSummary("Marked UNDER_REVIEW by Alex Mercer")
                         .build());
             }
 
@@ -198,6 +201,8 @@ public class DataInitializer implements CommandLineRunner {
                         .status(ApplicationStatus.SHORTLISTED)
                         .coverLetter("Passionate about Kubernetes orchestration, zero-downtime deployments, and infrastructure-as-code.")
                         .recruiterNotes("Strong Kubernetes and Terraform background. Shortlisted for technical round.")
+                        .reviewedBy(recruiterUser)
+                        .lastActionSummary("Marked SHORTLISTED by Alex Mercer")
                         .build());
             }
 

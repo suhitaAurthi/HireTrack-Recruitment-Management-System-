@@ -1,10 +1,14 @@
 target/
+!.mvn/wrapper/maven-wrapper.jar
 uploads/
 .git/
+.gitignore
 .github/
 .idea/
 .vscode/
- .vscode/
 *.iml
+*.log
+.DS_Store
+Thumbs.db
 monitoring/
 docker-compose.yml

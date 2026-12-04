@@ -51,6 +51,10 @@ public class AuthServiceImpl implements AuthService {
         }
 
         RoleType targetRoleType = (request.getRole() != null) ? request.getRole() : RoleType.ROLE_CANDIDATE;
+        if (targetRoleType == RoleType.ROLE_ADMIN) {
+            throw new org.springframework.security.access.AccessDeniedException("Administrator accounts cannot be self-registered");
+        }
+
         Role role = roleRepository.findByName(targetRoleType)
                 .orElseGet(() -> roleRepository.save(Role.builder().name(targetRoleType).build()));
 
@@ -59,13 +63,16 @@ public class AuthServiceImpl implements AuthService {
         Set<Role> roles = new HashSet<>();
         roles.add(role);
 
+        // Candidates are enabled immediately; Recruiters start disabled until approved by an Admin.
+        boolean enabledByDefault = (targetRoleType == RoleType.ROLE_CANDIDATE);
+
         User user = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(encryptedPassword)
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
-                .enabled(true)
+                .enabled(enabledByDefault)
                 .roles(roles)
                 .build();
 

@@ -62,6 +62,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         Application application = applicationFactory.createInitialApplication(candidateProfile, job, request.getCoverLetter());
+        application.setLastActionSummary("Submitted by candidate (@" + username + ")");
         Application saved = applicationRepository.save(application);
 
         User user = candidateProfile.getUser();
@@ -131,6 +132,21 @@ public class ApplicationServiceImpl implements ApplicationService {
             application.setRecruiterNotes(request.getRecruiterNotes().trim());
         }
 
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String actorUsername = (auth != null && auth.isAuthenticated()) ? auth.getName() : null;
+        User reviewer = (actorUsername != null) ? userRepository.findByUsername(actorUsername).orElse(null) : null;
+        if (reviewer != null) {
+            application.setReviewedBy(reviewer);
+            String reviewerName = reviewer.getFirstName() != null
+                    ? reviewer.getFirstName() + (reviewer.getLastName() != null ? " " + reviewer.getLastName() : "")
+                    : reviewer.getUsername();
+            application.setLastActionSummary("Marked " + request.getStatus() + " by " + reviewerName);
+        } else if (actorUsername != null) {
+            application.setLastActionSummary("Marked " + request.getStatus() + " by @" + actorUsername);
+        } else {
+            application.setLastActionSummary("Marked " + request.getStatus());
+        }
+
         Application updated = applicationRepository.save(application);
 
         User user = updated.getCandidateProfile().getUser();
@@ -175,6 +191,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         application.setStatus(ApplicationStatus.WITHDRAWN);
+        application.setLastActionSummary("Withdrawn by candidate (@" + username + ")");
         Application updated = applicationRepository.save(application);
 
         return mapToDto(updated);
@@ -188,6 +205,14 @@ public class ApplicationServiceImpl implements ApplicationService {
         String fullName = (user != null && user.getFirstName() != null)
                 ? user.getFirstName() + (user.getLastName() != null ? " " + user.getLastName() : "")
                 : (user != null ? user.getUsername() : "Unknown");
+
+        User reviewer = a.getReviewedBy();
+        String reviewerFullName = (reviewer != null && reviewer.getFirstName() != null)
+                ? reviewer.getFirstName() + (reviewer.getLastName() != null ? " " + reviewer.getLastName() : "")
+                : (reviewer != null ? reviewer.getUsername() : null);
+        String reviewerRole = (reviewer != null && reviewer.getRoles() != null && !reviewer.getRoles().isEmpty())
+                ? reviewer.getRoles().iterator().next().getName().name().replace("ROLE_", "")
+                : null;
 
         return ApplicationResponseDto.builder()
                 .id(a.getId())
@@ -205,6 +230,10 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .status(a.getStatus())
                 .coverLetter(a.getCoverLetter())
                 .recruiterNotes(a.getRecruiterNotes())
+                .reviewedByUsername(reviewer != null ? reviewer.getUsername() : null)
+                .reviewedByFullName(reviewerFullName)
+                .reviewedByRole(reviewerRole)
+                .lastActionSummary(a.getLastActionSummary())
                 .appliedAt(a.getAppliedAt())
                 .updatedAt(a.getUpdatedAt())
                 .build();
