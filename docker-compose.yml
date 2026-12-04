@@ -1,7 +1,4 @@
 services:
-  # ============================================================================
-  # 1. PostgreSQL Database Service
-  # ============================================================================
   postgres:
     image: postgres:16-alpine
     container_name: hiretrack-postgres
@@ -22,9 +19,6 @@ services:
     networks:
       - hiretrack-network
 
-  # ============================================================================
-  # 2. HireTrack Spring Boot Application Service
-  # ============================================================================
   hiretrack-app:
     build:
       context: .
@@ -35,28 +29,62 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "8082:8080"
     environment:
+      PORT: "8080"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/hiretrack
       SPRING_DATASOURCE_USERNAME: hiretrack_user
       SPRING_DATASOURCE_PASSWORD: hiretrack_pass
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      SPRING_JPA_SHOW_SQL: "true"
-      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+      METRICS_USERNAME: prometheus
+      METRICS_PASSWORD: local-metrics-pass
     volumes:
       - resume_uploads:/app/uploads/resumes
     networks:
       - hiretrack-network
 
-# ==============================================================================
-# Persistent Named Volumes & Network Definition
-# ==============================================================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hiretrack-prometheus
+    restart: unless-stopped
+    depends_on:
+      - hiretrack-app
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/secrets:/etc/prometheus/secrets:ro
+      - prometheus_data:/prometheus
+    networks:
+      - hiretrack-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hiretrack-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - hiretrack-network
+
 volumes:
   postgres_data:
     name: hiretrack_postgres_data
   resume_uploads:
     name: hiretrack_resume_uploads
+  prometheus_data:
+    name: hiretrack_prometheus_data
+  grafana_data:
+    name: hiretrack_grafana_data
 
 networks:
   hiretrack-network:
