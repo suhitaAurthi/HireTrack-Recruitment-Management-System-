@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications | HireTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-light: #eff6ff;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-700: #334155;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-400: #94a3b8;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+            --emerald-600: #059669;
+            --emerald-50: #ecfdf5;
+            --amber-600: #d97706;
+            --amber-50: #fffbeb;
+            --rose-600: #e11d48;
+            --rose-50: #fff1f2;
+            --purple-600: #7c3aed;
+            --purple-50: #f5f3ff;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: #fbfcfd;
+            background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            color: var(--slate-900);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+        }
+
+        .top-nav {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .nav-content {
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-link {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            color: var(--slate-900);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .brand-logo-sq {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 800;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .btn-text {
+            background: none;
+            border: none;
+            color: var(--slate-500);
+            font-size: 0.85rem;
+            cursor: pointer;
+            padding: 0.35rem 0.6rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .btn-text:hover {
+            color: var(--slate-900);
+            background-color: var(--slate-100);
+        }
+
+        .page-container {
+            max-width: 880px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            width: 100%;
+            flex: 1;
+        }
+
+        .editorial-card {
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            padding-bottom: 1rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--slate-100);
+        }
+
+        .title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--slate-900);
+        }
+
+        .unread-pill {
+            background: var(--primary);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+        }
+
+        .card-caption {
+            font-size: 0.85rem;
+            color: var(--slate-500);
+            margin-top: 0.15rem;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+
+        .tab-group {
+            display: inline-flex;
+            background: var(--slate-100);
+            padding: 0.2rem;
+            border-radius: 8px;
+            gap: 0.2rem;
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--slate-600);
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 0.4rem 0.85rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: var(--slate-900);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--slate-700);
+            border: 1px solid var(--slate-200);
+            border-radius: 8px;
+            padding: 0.42rem 0.85rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-outline:hover {
+            background-color: var(--slate-50);
+            color: var(--slate-900);
+        }
+
+        .btn-outline:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Notification Feed */
+        .notification-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.15rem;
+            border: 1px solid var(--slate-200);
+            border-radius: 12px;
+            background: white;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .notification-item.unread {
+            background: #f8fbff;
+            border-color: #bfdbfe;
+            border-left: 4px solid var(--primary);
+        }
+
+        .notif-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .notif-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .unread-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: inline-block;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.18rem 0.5rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .badge-scheduled { background: var(--primary-light); color: var(--primary); }
+        .badge-rescheduled { background: var(--amber-50); color: var(--amber-600); }
+        .badge-cancelled { background: var(--rose-50); color: var(--rose-600); }
+        .badge-status { background: var(--emerald-50); color: var(--emerald-600); }
+        .badge-general { background: var(--slate-100); color: var(--slate-600); }
+
+        .notif-time {
+            font-size: 0.75rem;
+            color: var(--slate-400);
+        }
+
+        .notif-message {
+            font-size: 0.92rem;
+            color: var(--slate-800);
+            font-weight: 500;
+        }
+
+        .notification-item.unread .notif-message {
+            font-weight: 600;
+            color: var(--slate-900);
+        }
+
+        .read-label {
+            font-size: 0.75rem;
+            color: var(--slate-400);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .empty-state-box {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            border: 1px dashed var(--slate-200);
+            border-radius: 12px;
+            background-color: var(--slate-50);
+        }
+
+        .empty-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--slate-800);
+        }
+
+        .empty-desc {
+            font-size: 0.85rem;
+            color: var(--slate-500);
+            margin-top: 0.25rem;
+        }
+
+        .alert-banner {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 1.25rem;
+            display: none;
+        }
+
+        .alert-banner.success {
+            display: block;
+            background-color: var(--emerald-50);
+            color: var(--emerald-600);
+            border: 1px solid #a7f3d0;
+        }
+
+        .alert-banner.error {
+            display: block;
+            background-color: var(--rose-50);
+            color: var(--rose-600);
+            border: 1px solid #fecdd3;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-nav">
+        <div class="nav-content">
+            <a href="/dashboard.html" class="brand-link">
+                <div class="brand-logo-sq">H</div>
+                <span>HireTrack</span>
+            </a>
+
+            <div class="nav-actions">
+                <a href="/dashboard.html" class="btn-text">← Dashboard</a>
+            </div>
+        </div>
+    </header>
+    <script src="/js/navbar.js"></script>
+
+    <main class="page-container">
+
+        <div id="alertBanner" class="alert-banner"></div>
+
+        <!-- Pending Recruiter Team Invitations (visible to invited recruiters) -->
+        <div class="editorial-card" id="pendingTeamInvitesCard" style="display: none; margin-bottom: 1.5rem; border-color: #bfdbfe; background: #f8fbff;">
+            <div class="card-header" style="margin-bottom: 1rem;">
+                <div>
+                    <h2 class="card-title" style="font-size: 1.15rem;">Pending Team Invitations</h2>
+                    <p class="card-caption">Accept to join the recruiter team immediately, or decline the invitation.</p>
+                </div>
+                <a href="/team/manage.html" class="btn-outline" style="text-decoration: none;">Open Teams →</a>
+            </div>
+            <div id="pendingTeamInvitesList" style="display: flex; flex-direction: column; gap: 0.65rem;"></div>
+        </div>
+
+        <div class="editorial-card">
+            <div class="card-header">
+                <div>
+                    <div class="title-row">
+                        <h1 class="card-title">Notifications</h1>
+                        <span class="unread-pill" id="unreadBadge">0 unread</span>
+                    </div>
+                    <p class="card-caption">Updates on your interviews, schedule changes, and hiring decisions</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn-outline" id="btnMarkAllRead" onclick="markAllAsRead()" disabled>Mark all as read</button>
+                    <button class="btn-outline" onclick="loadNotifications()">↻ Refresh</button>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <div class="tab-group">
+                    <button class="tab-btn active" id="tabAll" onclick="switchTab('ALL')">All Notifications</button>
+                    <button class="tab-btn" id="tabUnread" onclick="switchTab('UNREAD')">Unread Only</button>
+                </div>
+            </div>
+
+            <div id="notificationList" class="notification-list">
+                <!-- Thymeleaf fallback / JS populated -->
+                <div th:each="n : ${notifications}" th:class="'notification-item ' + (${!n.read} ? 'unread' : '')">
+                    <div class="notif-main">
+                        <div class="notif-meta">
+                            <span th:if="${!n.read}" class="unread-dot"></span>
+                            <span class="badge badge-general" th:text="${n.type}">GENERAL</span>
+                            <span class="notif-time" th:text="${#temporals.format(n.createdAt, 'MMM dd, yyyy HH:mm')}">Time</span>
+                        </div>
+                        <div class="notif-message" th:text="${n.message}">Notification message</div>
+                    </div>
+                    <div>
+                        <button th:if="${!n.read}" class="btn-outline" th:onclick="'markAsRead(' + ${n.id} + ')'">Mark read</button>
+                        <span th:if="${n.read}" class="read-label">Read</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="emptyState" class="empty-state-box" style="display: none;">
+                <h3 class="empty-title" id="emptyTitle">You're all caught up</h3>
+                <p class="empty-desc" id="emptyDesc">No notifications to display right now.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let activeTab = 'ALL';
+        let pendingTeamInvitations = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadNotifications();
+        });
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.getElementById('tabAll').classList.toggle('active', tab === 'ALL');
+            document.getElementById('tabUnread').classList.toggle('active', tab === 'UNREAD');
+            loadNotifications();
+        }
+
+        async function loadPendingTeamInvitations() {
+            const card = document.getElementById('pendingTeamInvitesCard');
+            const listEl = document.getElementById('pendingTeamInvitesList');
+            try {
+                const res = await fetch('/api/teams/invitations/pending');
+                if (!res.ok) {
+                    pendingTeamInvitations = [];
+                    if (card) card.style.display = 'none';
+                    return;
+                }
+                pendingTeamInvitations = await res.json();
+                const navBadge = document.getElementById('teamInviteBadge');
+                if (navBadge) {
+                    navBadge.textContent = String(pendingTeamInvitations.length);
+                    navBadge.classList.toggle('ht-nav-hidden', pendingTeamInvitations.length === 0);
+                }
+                if (!pendingTeamInvitations.length) {
+                    card.style.display = 'none';
+                    return;
+                }
+                card.style.display = 'block';
+                listEl.innerHTML = pendingTeamInvitations.map(inv => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:0.85rem 1rem; background:#ffffff; border:1px solid #bfdbfe; border-radius:10px; flex-wrap:wrap;">
+                        <div>
+                            <div style="font-weight:700; color:#0f172a;">${escapeHtml(inv.teamName)}</div>
+                            <div style="font-size:0.8rem; color:#64748b;">Invited by ${escapeHtml(inv.invitedByName)}</div>
+                        </div>
+                        <div style="display:flex; gap:0.5rem;">
+                            <button class="btn-outline" style="background:#059669; color:#ffffff; border-color:#059669;" onclick="respondToTeamInvitation(${inv.id}, 'accept', null)">Accept</button>
+                            <button class="btn-outline" style="color:#e11d48; border-color:#fecdd3;" onclick="respondToTeamInvitation(${inv.id}, 'reject', null)">Reject</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                pendingTeamInvitations = [];
+                if (card) card.style.display = 'none';
+            }
+        }
+
+        async function respondToTeamInvitation(invitationId, action, notificationId) {
+            try {
+                const res = await fetch(`/api/teams/invitations/${invitationId}/${action}`, { method: 'PUT' });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    if (notificationId) {
+                        await fetch(`/api/notifications/${notificationId}/read`, { method: 'PUT' }).catch(() => {});
+                    }
+                    showAlert(action === 'accept'
+                        ? 'Invitation accepted! You have joined the recruiter team.'
+                        : 'Team invitation declined.', 'success');
+                    await loadNotifications();
+                } else {
+                    showAlert(data.message || 'Could not respond to team invitation.', 'error');
+                }
+            } catch (e) {
+                showAlert('Error connecting to server.', 'error');
+            }
+        }
+
+        async function loadNotifications() {
+            const endpoint = activeTab === 'UNREAD' ? '/api/notifications/unread' : '/api/notifications';
+            try {
+                await loadPendingTeamInvitations();
+                const [listRes, countRes] = await Promise.all([
+                    fetch(endpoint),
+                    fetch('/api/notifications/unread/count')
+                ]);
+
+                if (listRes.status === 401) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+
+                if (countRes.ok) {
+                    const countData = await countRes.json();
+                    const unread = countData.unreadCount || 0;
+                    document.getElementById('unreadBadge').innerText = `${unread} unread`;
+                    document.getElementById('btnMarkAllRead').disabled = unread === 0;
+                }
+
+                if (listRes.ok) {
+                    const notifications = await listRes.json();
+                    renderNotifications(notifications);
+                } else {
+                    showAlert("Failed to load notifications.", "error");
+                }
+            } catch (e) {
+                showAlert("Error connecting to server.", "error");
+            }
+        }
+
+        function renderNotifications(list) {
+            const container = document.getElementById('notificationList');
+            const emptyState = document.getElementById('emptyState');
+
+            if (!list || list.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                document.getElementById('emptyTitle').innerText =
+                    activeTab === 'UNREAD' ? 'No unread notifications' : 'No notifications yet';
+                document.getElementById('emptyDesc').innerText =
+                    activeTab === 'UNREAD'
+                        ? 'You have read all of your notifications.'
+                        : 'Interview schedules, updates, and final application decisions will appear here.';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            container.innerHTML = list.map(n => {
+                const isUnread = !n.read;
+                const timeStr = n.createdAt
+                    ? new Date(n.createdAt).toLocaleString('en-US', {
+                        month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                    })
+                    : '';
+                const badge = formatTypeBadge(n.type);
+
+                const interviewLink = n.interviewId
+                    ? `<a href="/interview/detail.html?id=${n.interviewId}" class="btn-outline" style="text-decoration:none; margin-right:0.4rem;">View Interview #${n.interviewId}</a>`
+                    : '';
+
+                const matchedInvite = !n.interviewId && n.message
+                    ? pendingTeamInvitations.find(inv => inv.teamName && n.message.includes(`"${inv.teamName}"`) && n.message.toLowerCase().includes('invited'))
+                    : null;
+
+                const inviteActions = matchedInvite
+                    ? `<button class="btn-outline" style="background:#059669; color:#ffffff; border-color:#059669;" onclick="respondToTeamInvitation(${matchedInvite.id}, 'accept', ${n.id})">Accept</button>
+                       <button class="btn-outline" style="color:#e11d48; border-color:#fecdd3;" onclick="respondToTeamInvitation(${matchedInvite.id}, 'reject', ${n.id})">Reject</button>`
+                    : '';
+
+                return `
+                    <div class="notification-item ${isUnread ? 'unread' : ''}">
+                        <div class="notif-main">
+                            <div class="notif-meta">
+                                ${isUnread ? '<span class="unread-dot"></span>' : ''}
+                                <span class="badge ${badge.cls}">${badge.label}</span>
+                                <span class="notif-time">${escapeHtml(timeStr)}</span>
+                            </div>
+                            <div class="notif-message">${escapeHtml(n.message)}</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">
+                            ${interviewLink}
+                            ${inviteActions}
+                            ${isUnread
+                                ? `<button class="btn-outline" onclick="markAsRead(${n.id})">Mark read</button>`
+                                : '<span class="read-label">Read</span>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatTypeBadge(type) {
+            switch (type) {
+                case 'INTERVIEW_SCHEDULED': return { cls: 'badge-scheduled', label: 'Interview Scheduled' };
+                case 'INTERVIEW_RESCHEDULED': return { cls: 'badge-rescheduled', label: 'Schedule Changed' };
+                case 'INTERVIEW_CANCELLED': return { cls: 'badge-cancelled', label: 'Interview Cancelled' };
+                case 'APPLICATION_STATUS_CHANGED': return { cls: 'badge-status', label: 'Application Decision' };
+                case 'FEEDBACK_SUBMITTED': return { cls: 'badge-scheduled', label: 'Feedback Submitted' };
+                default: return { cls: 'badge-general', label: 'Notification' };
+            }
+        }
+
+        async function markAsRead(id) {
+            try {
+                const res = await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
+                if (res.ok) {
+                    loadNotifications();
+                } else {
+                    const err = await res.json();
+                    showAlert(err.message || "Could not update notification.", "error");
+                }
+            } catch (e) {
+                showAlert("Error connecting to server.", "error");
+            }
+        }
+
+        async function markAllAsRead() {
+            try {
+                const res = await fetch('/api/notifications/read-all', { method: 'PUT' });
+                if (res.ok) {
+                    const data = await res.json();
+                    showAlert(`Marked ${data.updatedCount} notification(s) as read.`, "success");
+                    loadNotifications();
+                } else {
+                    showAlert("Failed to mark notifications as read.", "error");
+                }
+            } catch (e) {
+                showAlert("Error connecting to server.", "error");
+            }
+        }
+
+        function showAlert(msg, type) {
+            const banner = document.getElementById('alertBanner');
+            banner.className = `alert-banner ${type}`;
+            banner.innerText = msg;
+            setTimeout(() => { banner.className = 'alert-banner'; }, 3500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>

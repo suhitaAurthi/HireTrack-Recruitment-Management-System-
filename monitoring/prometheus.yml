@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: hiretrack-local
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: prometheus
+      password: local-metrics-pass
+    static_configs:
+      - targets: ["hiretrack-app:8080"]
+
+  - job_name: hiretrack-render
+    scheme: https
+    metrics_path: /actuator/prometheus
+    scrape_interval: 60s
+    basic_auth:
+      username: prometheus
+      password_file: /etc/prometheus/secrets/render_metrics_password
+    static_configs:
+      - targets: ["hiretrack.onrender.com"]
