@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Details | HireTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-400: #94a3b8;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --slate-50: #f8fafc;
+            --emerald-600: #059669;
+            --emerald-50: #ecfdf5;
+            --rose-600: #e11d48;
+            --rose-50: #fff1f2;
+            --radius: 10px;
+            --radius-lg: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+        body {
+            background-color: #fbfcfd;
+            background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            color: var(--slate-900);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .top-nav {
+            background: rgba(255, 255, 255, 0.9);
+            border-bottom: 1px solid var(--slate-200);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .nav-content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand-link { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--slate-900); font-weight: 700; }
+        .brand-logo-sq {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: var(--primary); color: #fff;
+            display: flex; align-items: center; justify-content: center; font-weight: 700;
+        }
+        .btn-text { color: var(--primary); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+
+        .page-container { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; }
+
+        .alert-banner { display: none; padding: 0.8rem 1rem; border-radius: var(--radius); margin-bottom: 1rem; font-size: 0.9rem; font-weight: 600; }
+        .alert-success { display: block; background: var(--emerald-50); color: var(--emerald-600); }
+        .alert-error { display: block; background: var(--rose-50); color: var(--rose-600); }
+
+        .card {
+            background: #fff; border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg); padding: 1.75rem 2rem;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            margin-bottom: 1.25rem;
+        }
+        .job-title { font-size: 1.6rem; font-weight: 700; }
+        .job-meta { color: var(--slate-500); font-size: 0.95rem; margin-top: 0.35rem; }
+        .pill {
+            display: inline-block; font-size: 0.8rem; font-weight: 600;
+            padding: 0.25rem 0.7rem; border-radius: 999px;
+            background: var(--slate-100); color: var(--slate-600); margin: 0.2rem 0.3rem 0.2rem 0;
+        }
+        .pill-accent { background: var(--primary); color: #fff; }
+
+        .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+        .fact-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--slate-500); font-weight: 700; }
+        .fact-value { font-size: 0.95rem; font-weight: 600; color: var(--slate-900); }
+
+        .section-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.6rem; }
+        .body-text { white-space: pre-line; color: var(--slate-800); font-size: 0.95rem; }
+
+        textarea {
+            width: 100%; min-height: 110px; padding: 0.7rem 0.8rem;
+            border: 1px solid var(--slate-200); border-radius: 8px; font-size: 0.9rem; resize: vertical;
+        }
+        textarea:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
+
+        .btn {
+            padding: 0.65rem 1.3rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600;
+            border: 1px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer;
+        }
+        .btn:hover { background: var(--primary-hover); }
+        .btn:disabled { opacity: 0.6; cursor: wait; }
+        .note { font-size: 0.9rem; color: var(--slate-500); }
+        .applied-badge { display: inline-block; font-weight: 700; color: var(--emerald-600); background: var(--emerald-50); padding: 0.4rem 0.8rem; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+    <header class="top-nav">
+        <div class="nav-content">
+            <a href="/dashboard.html" class="brand-link">
+                <div class="brand-logo-sq">H</div>
+                <span>HireTrack</span>
+            </a>
+            <a href="/dashboard.html" class="btn-text">← Back to vacancies</a>
+        </div>
+    </header>
+    <script src="/js/navbar.js"></script>
+
+    <main class="page-container">
+        <div id="alertBanner" class="alert-banner"></div>
+
+        <div id="loadingState" class="card note">Loading vacancy…</div>
+
+        <div id="notFoundState" class="card" style="display: none;">
+            <h1 class="section-title">This vacancy is no longer available</h1>
+            <p class="note">It may have closed, expired, or been removed. <a href="/dashboard.html" class="btn-text">Browse open vacancies</a></p>
+        </div>
+
+        <div id="jobContent" style="display: none;">
+            <section class="card">
+                <h1 class="job-title" id="jobTitle"></h1>
+                <div class="job-meta" id="jobMeta"></div>
+                <div id="jobTags" style="margin-top: 0.75rem;"></div>
+
+                <div class="facts">
+                    <div><div class="fact-label">Salary</div><div class="fact-value" id="factSalary"></div></div>
+                    <div><div class="fact-label">Experience</div><div class="fact-value" id="factExperience"></div></div>
+                    <div><div class="fact-label">Education</div><div class="fact-value" id="factEducation"></div></div>
+                    <div><div class="fact-label">Open positions</div><div class="fact-value" id="factPositions"></div></div>
+                    <div><div class="fact-label">Apply by</div><div class="fact-value" id="factDeadline"></div></div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="section-title">About the role</div>
+                <div class="body-text" id="jobDescription"></div>
+            </section>
+
+            <section class="card" id="requirementsSection" style="display: none;">
+                <div class="section-title">Requirements</div>
+                <div class="body-text" id="jobRequirements"></div>
+            </section>
+
+            <section class="card" id="skillsSection" style="display: none;">
+                <div class="section-title">Required skills</div>
+                <div id="jobSkills"></div>
+            </section>
+
+            <section class="card" id="applySection">
+                <div class="section-title">Apply for this role</div>
+                <div id="applyAlreadyDone" style="display: none;">
+                    <span class="applied-badge">Applied ✓</span>
+                    <p class="note" style="margin-top: 0.6rem;">Track your application on the <a href="/dashboard.html" class="btn-text">dashboard</a>.</p>
+                </div>
+                <div id="applyForm" style="display: none;">
+                    <label for="coverLetter" class="note" style="display: block; margin-bottom: 0.4rem;">Cover letter (optional)</label>
+                    <textarea id="coverLetter" maxlength="5000" placeholder="Tell the recruiter why you are a good fit"></textarea>
+                    <div style="margin-top: 0.9rem;">
+                        <button class="btn" id="submitButton" onclick="submitApplication()">Submit application</button>
+                    </div>
+                </div>
+                <p class="note" id="applyNote" style="display: none;"></p>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const jobId = new URLSearchParams(window.location.search).get('id');
+        let currentUserRole = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!jobId) {
+                showNotFound();
+                return;
+            }
+            const signedIn = await loadCurrentUser();
+            if (signedIn) {
+                loadJob();
+            }
+        });
+
+        async function loadCurrentUser() {
+            try {
+                const res = await fetch('/api/auth/me');
+                if (!res.ok) {
+                    window.location.replace('/login.html');
+                    return false;
+                }
+                const user = await res.json();
+                currentUserRole = (user.roles && user.roles.length > 0) ? user.roles[0].replace('ROLE_', '') : null;
+                return true;
+            } catch (e) {
+                window.location.replace('/login.html');
+                return false;
+            }
+        }
+
+        async function loadJob() {
+            try {
+                const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
+                if (res.status === 401) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                if (!res.ok) {
+                    showNotFound();
+                    return;
+                }
+                const job = await res.json();
+                renderJob(job);
+                await setupApplySection(job);
+            } catch (e) {
+                showAlert('Could not reach the server. Please try again.', false);
+                showNotFound();
+            }
+        }
+
+        function renderJob(job) {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('jobContent').style.display = 'block';
+            document.title = `${job.title} | HireTrack`;
+
+            setText('jobTitle', job.title);
+            setText('jobMeta', [job.department, job.location].filter(Boolean).join(' · '));
+
+            const tags = document.getElementById('jobTags');
+            tags.innerHTML = '';
+            [job.employmentType, job.category].filter(Boolean).forEach((value, i) => {
+                const pill = document.createElement('span');
+                pill.className = 'pill' + (i === 0 ? ' pill-accent' : '');
+                pill.textContent = value;
+                tags.appendChild(pill);
+            });
+
+            setText('factSalary', formatSalary(job.salaryMin, job.salaryMax));
+            setText('factExperience', job.minExperienceYears != null ? `${job.minExperienceYears}+ years` : 'Not specified');
+            setText('factEducation', job.educationRequirement || 'Not specified');
+            setText('factPositions', job.openPositions ?? 1);
+            setText('factDeadline', job.applicationDeadline || 'No deadline');
+
+            setText('jobDescription', job.description);
+            if (job.requirements) {
+                setText('jobRequirements', job.requirements);
+                show('requirementsSection');
+            }
+
+            const skills = [...(job.requiredSkills || [])];
+            if (skills.length > 0) {
+                const box = document.getElementById('jobSkills');
+                skills.forEach(skill => {
+                    const pill = document.createElement('span');
+                    pill.className = 'pill';
+                    pill.textContent = skill;
+                    box.appendChild(pill);
+                });
+                show('skillsSection');
+            }
+        }
+
+        async function setupApplySection(job) {
+            if (currentUserRole !== 'CANDIDATE') {
+                setText('applyNote', 'Only candidates can apply for vacancies.');
+                show('applyNote');
+                return;
+            }
+
+            const applied = await hasApplied(job.id);
+            if (applied) {
+                show('applyAlreadyDone');
+            } else {
+                show('applyForm');
+            }
+        }
+
+        async function hasApplied(id) {
+            try {
+                const res = await fetch('/api/applications/my-applications');
+                if (!res.ok) return false;
+                const apps = await res.json();
+                return apps.some(a => String(a.jobId) === String(id));
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function submitApplication() {
+            const button = document.getElementById('submitButton');
+            button.disabled = true;
+            button.textContent = 'Submitting…';
+            try {
+                const res = await fetch('/api/applications/apply', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jobId: Number(jobId),
+                        coverLetter: document.getElementById('coverLetter').value.trim()
+                    })
+                });
+                if (res.ok) {
+                    hide('applyForm');
+                    show('applyAlreadyDone');
+                    showAlert('Application submitted successfully!', true);
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showAlert(err.message || 'Could not submit your application.', false);
+                }
+            } catch (e) {
+                showAlert('Network error submitting your application.', false);
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Submit application';
+            }
+        }
+
+        function formatSalary(min, max) {
+            const fmt = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            if (min != null && max != null) return `${fmt(min)} – ${fmt(max)}`;
+            if (min != null) return `From ${fmt(min)}`;
+            if (max != null) return `Up to ${fmt(max)}`;
+            return 'Not disclosed';
+        }
+
+        function showNotFound() {
+            document.getElementById('loadingState').style.display = 'none';
+            show('notFoundState');
+        }
+
+        function setText(id, value) {
+            document.getElementById(id).textContent = value ?? '';
+        }
+
+        function show(id) { document.getElementById(id).style.display = 'block'; }
+        function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+        function showAlert(message, isSuccess) {
+            const box = document.getElementById('alertBanner');
+            box.className = 'alert-banner ' + (isSuccess ? 'alert-success' : 'alert-error');
+            box.textContent = message;
+            setTimeout(() => { box.className = 'alert-banner'; }, 4000);
+        }
+    </script>
+</body>
+</html>

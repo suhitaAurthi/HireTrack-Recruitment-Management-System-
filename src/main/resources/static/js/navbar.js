@@ -182,6 +182,7 @@
 
     function getActiveSection(pathname) {
         if (pathname === '/admin.html') return 'admin';
+        if (pathname.indexOf('/job/') === 0) return 'jobs';
         if (pathname.indexOf('/interview/ranking') === 0 || pathname.indexOf('/ranking') === 0) return 'rankings';
         if (pathname.indexOf('/interview/') === 0) return 'interviews';
         if (pathname.indexOf('/analytics/') === 0) return 'analytics';
@@ -206,11 +207,13 @@
         const isStaff = info.role === 'ADMIN' || info.role === 'RECRUITER';
 
         const adminLink = document.getElementById('adminNavLink');
+        const jobManageLink = document.getElementById('jobManageNavLink');
         const interviewLink = document.getElementById('interviewNavLink');
         const rankingsLink = document.getElementById('rankingsNavLink');
         const analyticsLink = document.getElementById('analyticsNavLink');
 
         if (adminLink) adminLink.classList.toggle('ht-nav-hidden', !isAdmin);
+        if (jobManageLink) jobManageLink.classList.toggle('ht-nav-hidden', !isStaff);
         if (interviewLink) interviewLink.classList.toggle('ht-nav-hidden', !isStaff);
         if (rankingsLink) rankingsLink.classList.toggle('ht-nav-hidden', !isStaff);
         if (analyticsLink) analyticsLink.classList.toggle('ht-nav-hidden', !isStaff);
@@ -233,6 +236,7 @@
                     <nav class="ht-nav-links" aria-label="Main Navigation">
                         <a href="/dashboard.html" class="ht-nav-link ${active === 'dashboard' ? 'active' : ''}" id="dashboardNavLink">Dashboard</a>
                         <a href="/admin.html" class="ht-nav-link ht-nav-hidden ${active === 'admin' ? 'active' : ''}" id="adminNavLink">Admin Oversight</a>
+                        <a href="/job/manage.html" class="ht-nav-link ht-nav-hidden ${active === 'jobs' ? 'active' : ''}" id="jobManageNavLink">Manage Jobs</a>
                         <a href="/interview/list.html" class="ht-nav-link ht-nav-hidden ${active === 'interviews' ? 'active' : ''}" id="interviewNavLink">Interviews</a>
                         <a href="/interview/ranking.html" class="ht-nav-link ht-nav-hidden ${active === 'rankings' ? 'active' : ''}" id="rankingsNavLink">Rankings</a>
                         <a href="/analytics/dashboard" class="ht-nav-link ht-nav-hidden ${active === 'analytics' ? 'active' : ''}" id="analyticsNavLink">Analytics</a>

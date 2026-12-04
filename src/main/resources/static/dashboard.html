@@ -479,6 +479,28 @@
             gap: 1rem;
         }
 
+        .job-filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-bottom: 1.25rem;
+        }
+        .job-filter-bar input,
+        .job-filter-bar select {
+            flex: 1 1 160px;
+            padding: 0.55rem 0.75rem;
+            border: 1px solid var(--slate-200);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: #fff;
+            min-width: 0;
+        }
+        .job-filter-bar input:focus,
+        .job-filter-bar select:focus {
+            outline: 2px solid #bfdbfe;
+            border-color: var(--primary);
+        }
+
         .job-card {
             background: var(--slate-50);
             border: 1px solid var(--slate-200);
@@ -606,6 +628,7 @@
             <div class="nav-actions">
                 <a href="/admin.html" class="btn-text" id="adminNavLink" style="display: none; color: #7e22ce;">Admin Oversight</a>
                 <a href="/interview/list.html" class="btn-text" id="interviewNavLink" style="display: none;">Interviews</a>
+                <a href="/job/manage.html" class="btn-text" id="jobManageNavLink" style="display: none;">Manage Jobs</a>
                 <a href="/analytics/dashboard" class="btn-text" id="analyticsNavLink" style="display: none;">Analytics</a>
                 <a href="/notifications/list.html" class="btn-text" id="notificationsNavLink">Notifications</a>
                 <div class="user-identity">
@@ -656,14 +679,22 @@
                     <button class="btn-outline btn-sm" onclick="loadActiveJobs()">↻ Refresh Jobs</button>
                 </div>
 
+                <div class="job-filter-bar">
+                    <input type="search" id="jobSearchTitle" placeholder="Search by job title" aria-label="Search by job title" oninput="onJobSearchInput()">
+                    <select id="jobFilterCategory" aria-label="Filter by category" onchange="loadActiveJobs()"><option value="">All categories</option></select>
+                    <select id="jobFilterLocation" aria-label="Filter by location" onchange="loadActiveJobs()"><option value="">All locations</option></select>
+                    <select id="jobFilterType" aria-label="Filter by employment type" onchange="loadActiveJobs()"><option value="">All types</option></select>
+                    <button class="btn-outline btn-sm" type="button" onclick="clearJobFilters()">Clear</button>
+                </div>
+
                 <div id="jobsLoadingSkeleton">
                     <div class="skeleton-block skeleton-row" style="height: 100px;"></div>
                 </div>
 
                 <div id="jobsEmptyState" class="empty-state-box" style="display: none;">
                     <div class="empty-state-icon">💼</div>
-                    <h3 class="empty-state-title">No open vacancies at this time</h3>
-                    <p class="empty-state-desc">Check back soon for new career openings.</p>
+                    <h3 class="empty-state-title" id="jobsEmptyTitle">No open vacancies at this time</h3>
+                    <p class="empty-state-desc" id="jobsEmptyDesc">Check back soon for new career openings.</p>
                 </div>
 
                 <div id="jobsGrid" class="jobs-grid" style="display: none;">
@@ -1092,6 +1123,7 @@
                 roleBadge.textContent = role;
                 if (role === 'ADMIN' || role === 'RECRUITER') {
                     document.getElementById('interviewNavLink').style.display = 'inline-flex';
+                    document.getElementById('jobManageNavLink').style.display = 'inline-flex';
                     document.getElementById('analyticsNavLink').style.display = 'inline-flex';
                 }
 
@@ -1262,6 +1294,61 @@
         // =========================================================
         // CANDIDATE: JOBS & APPLICATIONS
         // =========================================================
+        let filterOptionsLoaded = false;
+        let jobSearchTimer = null;
+
+        // Search and filters are sent to the server, which combines them.
+        function currentJobFilterParams() {
+            const params = new URLSearchParams();
+            const values = {
+                q: document.getElementById('jobSearchTitle').value.trim(),
+                category: document.getElementById('jobFilterCategory').value,
+                location: document.getElementById('jobFilterLocation').value,
+                employmentType: document.getElementById('jobFilterType').value
+            };
+            Object.entries(values).forEach(([name, value]) => {
+                if (value) params.set(name, value);
+            });
+            return params;
+        }
+
+        function jobFiltersApplied() {
+            return currentJobFilterParams().toString() !== '';
+        }
+
+        function onJobSearchInput() {
+            clearTimeout(jobSearchTimer);
+            jobSearchTimer = setTimeout(loadActiveJobs, 300);
+        }
+
+        function clearJobFilters() {
+            document.getElementById('jobSearchTitle').value = '';
+            document.getElementById('jobFilterCategory').value = '';
+            document.getElementById('jobFilterLocation').value = '';
+            document.getElementById('jobFilterType').value = '';
+            loadActiveJobs();
+        }
+
+        // Fills the dropdowns from the vacancies that are open right now, once.
+        function populateJobFilterOptions(jobs) {
+            const fill = (selectId, values) => {
+                const select = document.getElementById(selectId);
+                const keep = select.value;
+                select.length = 1; // keep the "All ..." option
+                [...new Set(values.filter(v => v))].sort().forEach(value => {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = value;
+                    select.appendChild(option);
+                });
+                select.value = keep;
+            };
+            fill('jobFilterCategory', jobs.map(j => j.category));
+            fill('jobFilterLocation', jobs.map(j => j.location));
+            fill('jobFilterType', jobs.map(j => j.employmentType));
+            filterOptionsLoaded = true;
+        }
+
         async function loadActiveJobs() {
             const skeleton = document.getElementById('jobsLoadingSkeleton');
             const grid = document.getElementById('jobsGrid');
@@ -1271,12 +1358,17 @@
             grid.style.display = 'none';
             emptyBox.style.display = 'none';
 
+            const query = currentJobFilterParams().toString();
             try {
-                const res = await fetch('/api/jobs/active');
+                const res = await fetch(query ? `/api/jobs/active?${query}` : '/api/jobs/active');
                 skeleton.style.display = 'none';
 
                 if (res.ok) {
                     activeJobsList = await res.json();
+                    // The dropdowns list every value, so they are filled from the unfiltered list only.
+                    if (!filterOptionsLoaded && !jobFiltersApplied()) {
+                        populateJobFilterOptions(activeJobsList);
+                    }
                     renderJobsGrid();
                 } else {
                     emptyBox.style.display = 'block';
@@ -1293,6 +1385,13 @@
             grid.innerHTML = '';
 
             if (!activeJobsList || activeJobsList.length === 0) {
+                const filtered = jobFiltersApplied();
+                document.getElementById('jobsEmptyTitle').textContent = filtered
+                    ? 'No vacancies match your search'
+                    : 'No open vacancies at this time';
+                document.getElementById('jobsEmptyDesc').textContent = filtered
+                    ? 'Try a different title or clear the filters.'
+                    : 'Check back soon for new career openings.';
                 emptyBox.style.display = 'block';
                 return;
             }
@@ -1310,7 +1409,7 @@
                 card.innerHTML = `
                     <div>
                         <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                            <div class="job-card-title">${escapeHtml(job.title)}</div>
+                            <a class="job-card-title" href="/job/detail.html?id=${job.id}" style="text-decoration:none; color:inherit;">${escapeHtml(job.title)}</a>
                             <span class="mini-pill" style="font-size:0.7rem;">${escapeHtml(job.employmentType || 'Full-Time')}</span>
                         </div>
                         <div class="job-card-dept">🏢 ${escapeHtml(job.department)} · 📍 ${escapeHtml(job.location)}</div>
