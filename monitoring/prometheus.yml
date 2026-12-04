@@ -18,4 +18,4 @@ scrape_configs:
       username: prometheus
       password_file: /etc/prometheus/secrets/render_metrics_password
     static_configs:
-      - targets: ["hiretrack.onrender.com"]
+      - targets: ["hiretrack-swlp.onrender.com"]
