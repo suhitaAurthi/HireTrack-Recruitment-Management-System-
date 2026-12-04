@@ -35,3 +35,7 @@ build/
 ### OS Files ###
 .DS_Store
 Thumbs.db
+
+### Monitoring secrets & JVM crash logs ###
+monitoring/secrets/
+hs_err_pid*.log
