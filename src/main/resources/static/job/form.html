@@ -236,8 +236,16 @@
                     </div>
                     <div class="field" data-field="applicationDeadline">
                         <label for="applicationDeadline">Application deadline</label>
-                        <input id="applicationDeadline" name="applicationDeadline" type="date">
-                        <span class="hint">Leave empty for no deadline. Applications close after this date.</span>
+                        <input id="applicationDeadline" name="applicationDeadline" type="date" onchange="updateDeadlinePreview()">
+                        <span class="hint" id="deadlineHint">Leave empty for no deadline. Format: DD/MM/YYYY.</span>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="field full" data-field="teamId">
+                        <label for="teamId">Share with Approved Recruiter Team (optional)</label>
+                        <select id="teamId" name="teamId">
+                            <option value="">Private (only visible to me & Admin)</option>
+                        </select>
+                        <span class="hint">Only admin-approved teams you belong to can share this vacancy.</span>
                         <span class="field-error"></span>
                     </div>
                 </div>
@@ -260,10 +268,41 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             await loadCurrentUser();
+            await loadApprovedTeams();
             if (isEdit) {
                 await loadJobForEdit(editingId);
             }
         });
+
+        async function loadApprovedTeams() {
+            try {
+                const res = await fetch('/api/teams/my/approved');
+                if (!res.ok) return;
+                const teams = await res.json();
+                const sel = document.getElementById('teamId');
+                teams.forEach(t => {
+                    const opt = document.createElement('option');
+                    opt.value = t.id;
+                    opt.textContent = `${t.name} (Approved Team)`;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {}
+        }
+
+        function formatDateDDMMYYYY(val) {
+            if (!val) return '';
+            const datePart = String(val).includes('T') ? String(val).split('T')[0] : String(val);
+            const parts = datePart.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : datePart;
+        }
+
+        function updateDeadlinePreview() {
+            const val = document.getElementById('applicationDeadline').value;
+            const hint = document.getElementById('deadlineHint');
+            hint.textContent = val
+                ? `Selected deadline: ${formatDateDDMMYYYY(val)} (DD/MM/YYYY). Applications close after this date.`
+                : 'Leave empty for no deadline. Format: DD/MM/YYYY.';
+        }
 
         form.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -328,6 +367,12 @@
             set('salaryMax', job.salaryMax);
             set('openPositions', job.openPositions ?? 1);
             set('applicationDeadline', job.applicationDeadline);
+            set('teamId', job.teamId ?? '');
+            updateDeadlinePreview();
+            if (job.postedDateFormatted || job.createdAt) {
+                const posted = job.postedDateFormatted || formatDateDDMMYYYY(job.createdAt);
+                document.getElementById('formCaption').textContent = `Posted on ${posted} · Status: ${job.status || ''}. Changes are saved immediately.`;
+            }
         }
 
         function readForm() {
@@ -354,6 +399,7 @@
                 salaryMax: number('salaryMax'),
                 openPositions: number('openPositions') ?? 1,
                 applicationDeadline: optional('applicationDeadline'),
+                teamId: number('teamId'),
                 requiredSkills: [...new Set(skills)]
             };
         }

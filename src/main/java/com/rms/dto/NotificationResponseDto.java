@@ -19,5 +19,6 @@ public class NotificationResponseDto {
     private String message;
     private Boolean read;
     private NotificationType type;
+    private Long interviewId;
     private LocalDateTime createdAt;
 }

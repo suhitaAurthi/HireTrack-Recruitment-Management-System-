@@ -134,6 +134,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // 6. Seed Demo Job Vacancies (Coordinating with Module C / Member 1)
+        User seededRecruiter = userRepository.findByUsername("recruiter").orElse(null);
         Job job1 = null;
         Job job2 = null;
         if (jobRepository.count() == 0) {
@@ -153,6 +154,9 @@ public class DataInitializer implements CommandLineRunner {
                     .minExperienceYears(5)
                     .requiredSkills(new HashSet<>(Set.of("Java", "Spring Boot", "PostgreSQL", "Docker")))
                     .active(true)
+                    .published(true)
+                    .status(com.rms.entity.JobStatus.PUBLISHED)
+                    .createdBy(seededRecruiter)
                     .build());
 
             job2 = jobRepository.save(Job.builder()
@@ -171,6 +175,9 @@ public class DataInitializer implements CommandLineRunner {
                     .minExperienceYears(6)
                     .requiredSkills(new HashSet<>(Set.of("Kubernetes", "AWS", "Terraform", "CI/CD")))
                     .active(true)
+                    .published(true)
+                    .status(com.rms.entity.JobStatus.PUBLISHED)
+                    .createdBy(seededRecruiter)
                     .build());
 
             log.info("Seeded initial active job vacancies for application management testing");

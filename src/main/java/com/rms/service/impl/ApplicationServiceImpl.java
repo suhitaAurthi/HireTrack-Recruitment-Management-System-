@@ -14,9 +14,10 @@ import com.rms.repository.JobRepository;
 import com.rms.repository.UserRepository;
 import com.rms.service.ApplicationService;
 import com.rms.service.NotificationService;
-import lombok.RequiredArgsConstructor;
+import com.rms.service.RecruiterTeamService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,7 +29,6 @@ import java.util.List;
 import java.util.Set;
 
 @Service
-@RequiredArgsConstructor
 @Transactional
 public class ApplicationServiceImpl implements ApplicationService {
 
@@ -45,6 +45,38 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationFactory applicationFactory;
     private final CandidateStatusNotification candidateStatusNotification;
     private final NotificationService notificationService;
+    private final RecruiterTeamService recruiterTeamService;
+
+    @Autowired
+    public ApplicationServiceImpl(ApplicationRepository applicationRepository,
+                                  JobRepository jobRepository,
+                                  CandidateProfileRepository candidateProfileRepository,
+                                  UserRepository userRepository,
+                                  ApplicationFactory applicationFactory,
+                                  CandidateStatusNotification candidateStatusNotification,
+                                  NotificationService notificationService,
+                                  RecruiterTeamService recruiterTeamService) {
+        this.applicationRepository = applicationRepository;
+        this.jobRepository = jobRepository;
+        this.candidateProfileRepository = candidateProfileRepository;
+        this.userRepository = userRepository;
+        this.applicationFactory = applicationFactory;
+        this.candidateStatusNotification = candidateStatusNotification;
+        this.notificationService = notificationService;
+        this.recruiterTeamService = recruiterTeamService;
+    }
+
+    /** Backwards-compatible constructor for isolated unit tests. */
+    public ApplicationServiceImpl(ApplicationRepository applicationRepository,
+                                  JobRepository jobRepository,
+                                  CandidateProfileRepository candidateProfileRepository,
+                                  UserRepository userRepository,
+                                  ApplicationFactory applicationFactory,
+                                  CandidateStatusNotification candidateStatusNotification,
+                                  NotificationService notificationService) {
+        this(applicationRepository, jobRepository, candidateProfileRepository, userRepository,
+                applicationFactory, candidateStatusNotification, notificationService, null);
+    }
 
     @Override
     public ApplicationResponseDto applyForJob(ApplicationApplyRequestDto request) {
@@ -89,8 +121,10 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     @Transactional(readOnly = true)
     public List<ApplicationResponseDto> getAllApplications() {
+        User currentStaff = getCurrentStaffRecruiterIfScoped();
         return applicationRepository.findAllWithDetails()
                 .stream()
+                .filter(a -> currentStaff == null || canRecruiterAccessJob(currentStaff, a.getJob()))
                 .map(this::mapToDto)
                 .toList();
     }
@@ -98,8 +132,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     @Transactional(readOnly = true)
     public List<ApplicationResponseDto> getApplicationsByJob(Long jobId) {
-        if (!jobRepository.existsById(jobId)) {
-            throw new ResourceNotFoundException("Job vacancy not found with ID: " + jobId);
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("Job vacancy not found with ID: " + jobId));
+
+        User currentStaff = getCurrentStaffRecruiterIfScoped();
+        if (currentStaff != null && !canRecruiterAccessJob(currentStaff, job)) {
+            throw new AccessDeniedException("You do not have permission to view applications for another recruiter's vacancy");
         }
 
         return applicationRepository.findByJobIdWithCandidate(jobId)
@@ -114,6 +152,11 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = applicationRepository.findByIdWithDetails(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with ID: " + applicationId));
 
+        User currentStaff = getCurrentStaffRecruiterIfScoped();
+        if (currentStaff != null && !canRecruiterAccessJob(currentStaff, application.getJob())) {
+            throw new AccessDeniedException("You do not have permission to view another recruiter's application");
+        }
+
         return mapToDto(application);
     }
 
@@ -121,6 +164,11 @@ public class ApplicationServiceImpl implements ApplicationService {
     public ApplicationResponseDto updateApplicationStatus(Long applicationId, ApplicationStatusUpdateRequestDto request) {
         Application application = applicationRepository.findByIdWithDetails(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with ID: " + applicationId));
+
+        User currentStaff = getCurrentStaffRecruiterIfScoped();
+        if (currentStaff != null && !canRecruiterAccessJob(currentStaff, application.getJob())) {
+            throw new AccessDeniedException("You do not have permission to update applications for another recruiter's vacancy");
+        }
 
         if (application.getStatus() == ApplicationStatus.WITHDRAWN) {
             throw new IllegalStateException("Cannot change status of an application that was withdrawn by the candidate");
@@ -245,5 +293,35 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new AccessDeniedException("User must be authenticated to perform this operation");
         }
         return auth.getName();
+    }
+
+    /** Returns the logged-in User only when they are a non-admin RECRUITER requiring job ownership scoping. */
+    private User getCurrentStaffRecruiterIfScoped() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || userRepository == null) {
+            return null;
+        }
+        boolean isAdmin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        boolean isRecruiter = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_RECRUITER"));
+        if (isAdmin || !isRecruiter) {
+            return null;
+        }
+        return userRepository.findByUsername(auth.getName()).orElse(null);
+    }
+
+    private boolean canRecruiterAccessJob(User recruiter, Job job) {
+        if (job == null) {
+            return false;
+        }
+        if (job.getCreatedBy() == null) {
+            return true;
+        }
+        if (job.getCreatedBy().getId().equals(recruiter.getId())) {
+            return true;
+        }
+        return job.getTeam() != null
+                && job.getTeam().isApproved()
+                && recruiterTeamService != null
+                && recruiterTeamService.isApprovedMember(job.getTeam().getId(), recruiter.getId());
     }
 }

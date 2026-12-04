@@ -430,7 +430,14 @@ class InterviewServiceImplTest {
             verify(notificationService).createNotification(
                     eq(1L),
                     argThat(msg -> msg.contains("Your interview has been scheduled") && msg.contains("Java Developer")),
-                    eq(NotificationType.INTERVIEW_SCHEDULED)
+                    eq(NotificationType.INTERVIEW_SCHEDULED),
+                    eq(100L)
+            );
+            verify(notificationService).createNotification(
+                    eq(2L),
+                    argThat(msg -> msg.contains("assigned to interview") && msg.contains("Java Developer")),
+                    eq(NotificationType.INTERVIEW_SCHEDULED),
+                    eq(100L)
             );
         }
 
@@ -449,7 +456,7 @@ class InterviewServiceImplTest {
             interviewService.updateInterview(100L, sameSchedule);
             verifyNoInteractions(notificationService);
 
-            // Changing the scheduled time SHOULD generate a reschedule notification
+            // Changing the scheduled time SHOULD generate a reschedule notification for both candidate & interviewer
             InterviewRequestDto rescheduled = InterviewRequestDto.builder()
                     .interviewerId(2L).scheduledAt(tomorrow10am.plusHours(2)).durationMinutes(60)
                     .mode(InterviewMode.ONLINE).meetingLink("https://meet.example.com/old").build();
@@ -458,7 +465,14 @@ class InterviewServiceImplTest {
             verify(notificationService).createNotification(
                     eq(1L),
                     argThat(msg -> msg.contains("Your interview schedule has changed") && msg.contains("Java Developer")),
-                    eq(NotificationType.INTERVIEW_RESCHEDULED)
+                    eq(NotificationType.INTERVIEW_RESCHEDULED),
+                    eq(100L)
+            );
+            verify(notificationService).createNotification(
+                    eq(2L),
+                    argThat(msg -> msg.contains("Interview schedule updated") && msg.contains("Java Developer")),
+                    eq(NotificationType.INTERVIEW_RESCHEDULED),
+                    eq(100L)
             );
         }
 
@@ -473,7 +487,14 @@ class InterviewServiceImplTest {
             verify(notificationService).createNotification(
                     eq(1L),
                     argThat(msg -> msg.contains("Your interview has been cancelled") && msg.contains("Java Developer")),
-                    eq(NotificationType.INTERVIEW_CANCELLED)
+                    eq(NotificationType.INTERVIEW_CANCELLED),
+                    eq(100L)
+            );
+            verify(notificationService).createNotification(
+                    eq(2L),
+                    argThat(msg -> msg.contains("has been cancelled") && msg.contains("Java Developer")),
+                    eq(NotificationType.INTERVIEW_CANCELLED),
+                    eq(100L)
             );
         }
 
@@ -483,7 +504,7 @@ class InterviewServiceImplTest {
             stubExistingScheduled();
             stubSaveReturnsArgument();
             doThrow(new RuntimeException("Notification failure"))
-                    .when(notificationService).createNotification(anyLong(), anyString(), any());
+                    .when(notificationService).createNotification(anyLong(), anyString(), any(), any());
 
             InterviewResponseDto result = interviewService.scheduleInterview(onlineRequest());
 
@@ -491,7 +512,7 @@ class InterviewServiceImplTest {
             assertThat(result.getStatus()).isEqualTo(InterviewStatus.SCHEDULED);
             assertThat(application.getStatus()).isEqualTo(ApplicationStatus.INTERVIEW_SCHEDULED);
             // Must use candidate User ID (1L), never CandidateProfile ID (10L)
-            verify(notificationService).createNotification(eq(1L), anyString(), eq(NotificationType.INTERVIEW_SCHEDULED));
+            verify(notificationService).createNotification(eq(1L), anyString(), eq(NotificationType.INTERVIEW_SCHEDULED), eq(100L));
         }
     }
 }

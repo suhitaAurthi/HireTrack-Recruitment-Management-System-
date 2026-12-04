@@ -46,66 +46,8 @@
             line-height: 1.5;
         }
 
-        .top-nav {
-            background: rgba(255, 255, 255, 0.9);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-            position: sticky;
-            top: 0;
-            z-index: 50;
-        }
-
-        .nav-content {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 0 1.5rem;
-            height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .brand-link {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-            text-decoration: none;
-            color: var(--slate-900);
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
-
-        .brand-logo-sq {
-            width: 28px;
-            height: 28px;
-            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
-            border-radius: 7px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 0.9rem;
-            font-weight: 800;
-        }
-
-        .btn-text {
-            background: none;
-            border: none;
-            color: var(--slate-500);
-            font-size: 0.85rem;
-            cursor: pointer;
-            padding: 0.35rem 0.5rem;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-
-        .btn-text:hover {
-            color: var(--slate-900);
-            background-color: var(--slate-100);
-        }
-
         .page-container {
-            max-width: 800px;
+            max-width: 820px;
             margin: 2rem auto;
             padding: 0 1.5rem;
             width: 100%;
@@ -121,21 +63,39 @@
         }
 
         .card-header {
-            margin-bottom: 1.75rem;
+            margin-bottom: 1.5rem;
             padding-bottom: 1rem;
             border-bottom: 1px solid var(--slate-100);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            flex-wrap: wrap;
         }
 
-        .card-title {
-            font-size: 1.35rem;
-            font-weight: 700;
-            color: var(--slate-900);
+        .card-title { font-size: 1.35rem; font-weight: 700; color: var(--slate-900); }
+        .card-caption { font-size: 0.875rem; color: var(--slate-500); margin-top: 0.25rem; }
+
+        .recruiter-pill {
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
         }
 
-        .card-caption {
-            font-size: 0.875rem;
-            color: var(--slate-500);
-            margin-top: 0.25rem;
+        .info-pill-box {
+            background: var(--slate-50);
+            border: 1px solid var(--slate-200);
+            border-radius: 10px;
+            padding: 0.9rem 1.15rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
         }
 
         .form-grid {
@@ -144,9 +104,7 @@
             gap: 1.25rem;
         }
 
-        .col-span-2 {
-            grid-column: span 2;
-        }
+        .col-span-2 { grid-column: span 2; }
 
         .form-group {
             display: flex;
@@ -155,11 +113,16 @@
         }
 
         .form-label {
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 600;
             color: var(--slate-700);
             text-transform: uppercase;
             letter-spacing: 0.03em;
+        }
+
+        .form-hint {
+            font-size: 0.75rem;
+            color: var(--slate-400);
         }
 
         .form-input, .form-select {
@@ -178,17 +141,6 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
         }
 
-        .info-pill-box {
-            background: var(--slate-50);
-            border: 1px solid var(--slate-200);
-            border-radius: 8px;
-            padding: 0.85rem 1rem;
-            margin-bottom: 1.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
         .btn-action {
             background-color: var(--primary);
             color: white;
@@ -198,12 +150,10 @@
             font-size: 0.9rem;
             font-weight: 600;
             cursor: pointer;
-            transition: background 0.15s ease;
         }
 
-        .btn-action:hover {
-            background-color: var(--primary-hover);
-        }
+        .btn-action:hover { background-color: var(--primary-hover); }
+        .btn-action:disabled { opacity: 0.55; cursor: not-allowed; }
 
         .btn-outline {
             background-color: transparent;
@@ -217,9 +167,7 @@
             text-decoration: none;
         }
 
-        .btn-outline:hover {
-            background-color: var(--slate-50);
-        }
+        .btn-outline:hover { background-color: var(--slate-50); }
 
         .form-actions {
             display: flex;
@@ -251,19 +199,16 @@
             color: var(--emerald-600);
             border: 1px solid #a7f3d0;
         }
+
+        @media (max-width: 640px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .col-span-2 { grid-column: span 1; }
+        }
     </style>
 </head>
 <body>
 
-    <header class="top-nav">
-        <div class="nav-content">
-            <a href="/dashboard.html" class="brand-link">
-                <div class="brand-logo-sq">H</div>
-                <span>HireTrack</span>
-            </a>
-            <a href="/interview/list.html" class="btn-text">← All Interviews</a>
-        </div>
-    </header>
+    <header class="top-nav"></header>
     <script src="/js/navbar.js"></script>
 
     <main class="page-container">
@@ -272,49 +217,65 @@
 
         <div class="editorial-card">
             <div class="card-header">
-                <h1 class="card-title" id="formHeaderTitle">Schedule Interview</h1>
-                <p class="card-caption" id="formHeaderSubtitle">Select an interview slot, mode, and assigned recruiter</p>
+                <div>
+                    <h1 class="card-title" id="formHeaderTitle">Schedule Interview</h1>
+                    <p class="card-caption" id="formHeaderSubtitle">Choose an eligible vacancy, applicant, and interviewer from your authorized scope</p>
+                </div>
+                <span class="recruiter-pill" id="loggedInRecruiterBadge" style="display: none;"></span>
             </div>
 
-            <!-- Target Candidate Summary (Readonly) -->
+            <!-- Selected Vacancy & Candidate Summary -->
             <div class="info-pill-box" id="candidateContextBox">
                 <div>
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--slate-400); font-weight:700;">Target Candidate</span>
-                    <div style="font-weight:600; color:var(--slate-800);" id="ctxCandidateName">Loading candidate...</div>
+                    <span style="font-size:0.72rem; text-transform:uppercase; color:var(--slate-400); font-weight:700;">Selected Candidate</span>
+                    <div style="font-weight:600; color:var(--slate-800);" id="ctxCandidateName">Not selected yet</div>
                 </div>
                 <div style="text-align: right;">
-                    <span style="font-size:0.75rem; text-transform:uppercase; color:var(--slate-400); font-weight:700;">Job Vacancy</span>
-                    <div style="font-weight:600; color:var(--primary);" id="ctxJobTitle">Loading vacancy...</div>
+                    <span style="font-size:0.72rem; text-transform:uppercase; color:var(--slate-400); font-weight:700;">Selected Vacancy</span>
+                    <div style="font-weight:600; color:var(--primary);" id="ctxJobTitle">Not selected yet</div>
                 </div>
             </div>
 
             <form id="interviewForm" onsubmit="handleSubmit(event)">
                 <div class="form-grid">
 
-                    <!-- Application ID -->
-                    <div class="form-group col-span-2" id="applicationIdGroup">
-                        <label class="form-label" for="applicationIdInput">Application Reference ID *</label>
-                        <input type="number" id="applicationIdInput" class="form-input" required placeholder="e.g. 1" onchange="loadApplicationContext(this.value)">
+                    <!-- Eligible Vacancy Dropdown -->
+                    <div class="form-group col-span-2" id="vacancyGroup">
+                        <label class="form-label" for="vacancySelect">Job Vacancy *</label>
+                        <select id="vacancySelect" name="jobId" class="form-select" required onchange="onVacancyChanged()">
+                            <option value="">-- Select a published vacancy --</option>
+                        </select>
+                        <span class="form-hint" id="vacancyHint">Shows only published vacancies you own or share with an approved team.</span>
                     </div>
 
-                    <!-- Interviewer Selection -->
+                    <!-- Eligible Candidate / Application Dropdown -->
+                    <div class="form-group col-span-2" id="candidateGroup">
+                        <label class="form-label" for="applicationSelect">Candidate & Application *</label>
+                        <select id="applicationSelect" name="applicationId" class="form-select" required onchange="onCandidateChanged()">
+                            <option value="">-- Select a candidate --</option>
+                        </select>
+                        <span class="form-hint" id="candidateHint">Filtered automatically to eligible applicants for the selected vacancy.</span>
+                    </div>
+
+                    <!-- Authorized Interviewer Dropdown -->
                     <div class="form-group col-span-2">
                         <label class="form-label" for="interviewerSelect">Assigned Interviewer *</label>
-                        <select id="interviewerSelect" class="form-select" required>
+                        <select id="interviewerSelect" name="interviewerId" class="form-select" required>
                             <option value="">-- Choose an interviewer --</option>
                         </select>
+                        <span class="form-hint">You or members of your approved recruiter team. Both candidate and interviewer will be notified.</span>
                     </div>
 
                     <!-- Date & Time -->
                     <div class="form-group">
                         <label class="form-label" for="scheduledAtInput">Interview Date & Time *</label>
-                        <input type="datetime-local" id="scheduledAtInput" class="form-input" required>
+                        <input type="datetime-local" id="scheduledAtInput" name="scheduledAt" class="form-input" required>
                     </div>
 
                     <!-- Duration in Minutes -->
                     <div class="form-group">
                         <label class="form-label" for="durationInput">Duration (Minutes) *</label>
-                        <select id="durationInput" class="form-select" required>
+                        <select id="durationInput" name="durationMinutes" class="form-select" required>
                             <option value="30">30 minutes</option>
                             <option value="45">45 minutes</option>
                             <option value="60" selected>60 minutes (1 hour)</option>
@@ -326,7 +287,7 @@
                     <!-- Mode -->
                     <div class="form-group col-span-2">
                         <label class="form-label" for="modeSelect">Interview Mode *</label>
-                        <select id="modeSelect" class="form-select" required onchange="toggleModeFields()">
+                        <select id="modeSelect" name="mode" class="form-select" required onchange="toggleModeFields()">
                             <option value="ONLINE">ONLINE (Virtual Video Call)</option>
                             <option value="ONSITE">ONSITE (Office / In-Person)</option>
                         </select>
@@ -335,13 +296,13 @@
                     <!-- Meeting Link (for ONLINE) -->
                     <div class="form-group col-span-2" id="meetingLinkGroup">
                         <label class="form-label" for="meetingLinkInput">Meeting Link (URL) *</label>
-                        <input type="url" id="meetingLinkInput" class="form-input" placeholder="https://meet.google.com/xyz or https://zoom.us/j/123">
+                        <input type="url" id="meetingLinkInput" name="meetingLink" class="form-input" placeholder="https://meet.google.com/xyz or https://zoom.us/j/123" required>
                     </div>
 
                     <!-- Location (for ONSITE) -->
                     <div class="form-group col-span-2" id="locationGroup" style="display: none;">
                         <label class="form-label" for="locationInput">Physical Location / Room *</label>
-                        <input type="text" id="locationInput" class="form-input" placeholder="e.g. Head Office - Conference Room 3B">
+                        <input type="text" id="locationInput" name="location" class="form-input" placeholder="e.g. Head Office - Conference Room 3B">
                     </div>
 
                 </div>
@@ -359,42 +320,206 @@
         const urlParams = new URLSearchParams(window.location.search);
         const editInterviewId = urlParams.get('id');
         const defaultAppId = urlParams.get('applicationId');
+        const defaultJobId = urlParams.get('jobId');
+
+        let allEligibleVacancies = [];
+        let allEligibleCandidates = [];
+        let currentRecruiterId = null;
 
         document.addEventListener('DOMContentLoaded', async () => {
-            await initializeFormMetadata();
+            setMinDateTime();
 
             if (editInterviewId) {
-                document.getElementById('formHeaderTitle').innerText = "Edit Interview";
-                document.getElementById('formHeaderSubtitle').innerText = "Modify date/time, interviewer, or location details";
-                document.getElementById('btnSubmit').innerText = "Update Interview";
-                document.getElementById('applicationIdGroup').style.display = 'none';
+                document.getElementById('formHeaderTitle').innerText = 'Edit Interview';
+                document.getElementById('formHeaderSubtitle').innerText = 'Update date/time, interviewer, or mode. Both candidate and interviewer will be notified.';
+                document.getElementById('btnSubmit').innerText = 'Update Interview';
+                document.getElementById('vacancyGroup').style.display = 'none';
+                document.getElementById('candidateGroup').style.display = 'none';
+                document.getElementById('vacancySelect').required = false;
+                document.getElementById('applicationSelect').required = false;
+
+                await loadFormMetadata();
                 await loadExistingInterview(editInterviewId);
-            } else if (defaultAppId) {
-                document.getElementById('applicationIdInput').value = defaultAppId;
-                await loadApplicationContext(defaultAppId);
+            } else {
+                await loadFormMetadata();
+                applyInitialSelection();
             }
         });
 
-        async function initializeFormMetadata() {
-            try {
-                const res = await fetch('/api/interviews/form');
-                if (res.ok) {
-                    const data = await res.json();
-                    const interviewerSelect = document.getElementById('interviewerSelect');
-                    data.eligibleInterviewers.forEach(u => {
-                        const opt = document.createElement('option');
-                        opt.value = u.id;
-                        opt.textContent = `${u.firstName || ''} ${u.lastName || ''} (@${u.username})`;
-                        interviewerSelect.appendChild(opt);
-                    });
+        function setMinDateTime() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('scheduledAtInput').min = now.toISOString().slice(0, 16);
+        }
 
-                    // Set minimum date to tomorrow
-                    const now = new Date();
-                    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-                    document.getElementById('scheduledAtInput').min = now.toISOString().slice(0, 16);
+        async function loadFormMetadata() {
+            const query = new URLSearchParams();
+            if (defaultAppId) query.set('applicationId', defaultAppId);
+            if (defaultJobId) query.set('jobId', defaultJobId);
+            const url = query.toString() ? `/api/interviews/form?${query.toString()}` : '/api/interviews/form';
+
+            try {
+                const res = await fetch(url);
+                if (res.status === 401) {
+                    window.location.replace('/login.html');
+                    return;
+                }
+                if (res.status === 403) {
+                    showAlert('You do not have permission to schedule interviews for this resource.', 'error');
+                    document.getElementById('btnSubmit').disabled = true;
+                    return;
+                }
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showAlert(err.message || 'Could not load interview scheduling options.', 'error');
+                    return;
+                }
+
+                const data = await res.json();
+                allEligibleVacancies = data.eligibleVacancies || [];
+                allEligibleCandidates = data.eligibleCandidates || [];
+                currentRecruiterId = data.currentRecruiterId || null;
+
+                if (data.currentRecruiterName) {
+                    const badge = document.getElementById('loggedInRecruiterBadge');
+                    badge.textContent = `Logged in as: ${data.currentRecruiterName}`;
+                    badge.style.display = 'inline-block';
+                }
+
+                populateVacancyDropdown(allEligibleVacancies);
+                populateCandidateDropdown(allEligibleCandidates);
+                populateInterviewerDropdown(data.eligibleInterviewers || [], currentRecruiterId);
+
+                if (data.recommendedDateTime && !editInterviewId) {
+                    document.getElementById('scheduledAtInput').value = String(data.recommendedDateTime).slice(0, 16);
                 }
             } catch (e) {
-                console.error("Error fetching form metadata", e);
+                showAlert('Unable to connect to the server while loading scheduling options.', 'error');
+            }
+        }
+
+        function populateVacancyDropdown(vacancies) {
+            const select = document.getElementById('vacancySelect');
+            select.innerHTML = '';
+
+            if (!vacancies.length) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'No eligible published vacancies available';
+                select.appendChild(opt);
+                document.getElementById('ctxJobTitle').textContent = 'No eligible vacancies';
+                return;
+            }
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = '-- Select a published vacancy --';
+            select.appendChild(placeholder);
+
+            vacancies.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.jobId;
+                const teamLabel = v.teamName ? ` [Team: ${v.teamName}]` : '';
+                const deadlineLabel = v.deadlineFormatted ? ` · Due ${v.deadlineFormatted}` : '';
+                opt.textContent = `${v.title} — ${v.department || ''}${teamLabel}${deadlineLabel}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function populateCandidateDropdown(candidates) {
+            const select = document.getElementById('applicationSelect');
+            select.innerHTML = '';
+
+            if (!candidates.length) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'No eligible candidates available for this selection';
+                select.appendChild(opt);
+                document.getElementById('ctxCandidateName').textContent = 'No eligible candidates';
+                return;
+            }
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = '-- Select a candidate --';
+            select.appendChild(placeholder);
+
+            candidates.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.applicationId;
+                opt.dataset.jobId = c.jobId;
+                opt.dataset.candidateId = c.candidateId;
+                opt.dataset.candidateName = c.candidateFullName;
+                opt.dataset.jobTitle = c.jobTitle;
+                opt.textContent = `${c.candidateFullName} — ${c.jobTitle} (App #${c.applicationId} · ${c.applicationStatus})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function populateInterviewerDropdown(interviewers, defaultId) {
+            const select = document.getElementById('interviewerSelect');
+            select.innerHTML = '<option value="">-- Choose an interviewer --</option>';
+
+            interviewers.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                const fullName = u.firstName ? `${u.firstName} ${u.lastName || ''}`.trim() : u.username;
+                const isSelf = defaultId && Number(u.id) === Number(defaultId);
+                opt.textContent = `${fullName} (@${u.username})${isSelf ? ' — You' : ''}`;
+                select.appendChild(opt);
+            });
+
+            if (defaultId && !editInterviewId) {
+                select.value = String(defaultId);
+            }
+        }
+
+        function applyInitialSelection() {
+            const vacancySelect = document.getElementById('vacancySelect');
+            const appSelect = document.getElementById('applicationSelect');
+
+            if (defaultAppId) {
+                const matched = allEligibleCandidates.find(c => String(c.applicationId) === String(defaultAppId));
+                if (matched) {
+                    vacancySelect.value = String(matched.jobId);
+                    onVacancyChanged();
+                    appSelect.value = String(matched.applicationId);
+                    onCandidateChanged();
+                    return;
+                }
+            }
+            if (defaultJobId) {
+                vacancySelect.value = String(defaultJobId);
+                onVacancyChanged();
+            }
+        }
+
+        function onVacancyChanged() {
+            const selectedJobId = document.getElementById('vacancySelect').value;
+            const filtered = selectedJobId
+                ? allEligibleCandidates.filter(c => String(c.jobId) === String(selectedJobId))
+                : allEligibleCandidates;
+
+            populateCandidateDropdown(filtered);
+
+            const vacancy = allEligibleVacancies.find(v => String(v.jobId) === String(selectedJobId));
+            document.getElementById('ctxJobTitle').textContent = vacancy ? vacancy.title : 'Not selected yet';
+            document.getElementById('ctxCandidateName').textContent = filtered.length ? 'Select a candidate below' : 'No applicants for this vacancy';
+        }
+
+        function onCandidateChanged() {
+            const appSelect = document.getElementById('applicationSelect');
+            const selectedOpt = appSelect.options[appSelect.selectedIndex];
+            if (!selectedOpt || !selectedOpt.value) {
+                document.getElementById('ctxCandidateName').textContent = 'Not selected yet';
+                return;
+            }
+            document.getElementById('ctxCandidateName').textContent = selectedOpt.dataset.candidateName || 'Candidate';
+            if (selectedOpt.dataset.jobTitle) {
+                document.getElementById('ctxJobTitle').textContent = selectedOpt.dataset.jobTitle;
+            }
+            if (selectedOpt.dataset.jobId && !document.getElementById('vacancySelect').value) {
+                document.getElementById('vacancySelect').value = selectedOpt.dataset.jobId;
             }
         }
 
@@ -405,7 +530,6 @@
                     const data = await res.json();
                     document.getElementById('ctxCandidateName').innerText = data.candidateFullName || 'Candidate';
                     document.getElementById('ctxJobTitle').innerText = data.jobTitle || 'Job Position';
-
                     document.getElementById('interviewerSelect').value = data.interviewerId;
                     document.getElementById('scheduledAtInput').value = data.scheduledAt ? data.scheduledAt.slice(0, 16) : '';
                     document.getElementById('durationInput').value = data.durationMinutes || 60;
@@ -414,24 +538,11 @@
                     document.getElementById('locationInput').value = data.location || '';
                     toggleModeFields();
                 } else {
-                    showAlert("Could not load interview details.", "error");
+                    const err = await res.json().catch(() => ({}));
+                    showAlert(err.message || 'Could not load interview details.', 'error');
                 }
             } catch (e) {
-                showAlert("Server connection error.", "error");
-            }
-        }
-
-        async function loadApplicationContext(appId) {
-            if (!appId) return;
-            try {
-                const res = await fetch(`/api/applications/${appId}`);
-                if (res.ok) {
-                    const app = await res.json();
-                    document.getElementById('ctxCandidateName').innerText = app.candidateFullName || 'Applicant';
-                    document.getElementById('ctxJobTitle').innerText = app.jobTitle || 'Position';
-                }
-            } catch (e) {
-                // Keep default placeholder
+                showAlert('Server connection error.', 'error');
             }
         }
 
@@ -473,7 +584,19 @@
                 endpoint = `/api/interviews/${editInterviewId}`;
                 method = 'PUT';
             } else {
-                payload.applicationId = parseInt(document.getElementById('applicationIdInput').value, 10);
+                const appSelect = document.getElementById('applicationSelect');
+                const selectedOpt = appSelect.options[appSelect.selectedIndex];
+                if (!appSelect.value) {
+                    showAlert('Please select an eligible candidate and vacancy.', 'error');
+                    return;
+                }
+                payload.applicationId = parseInt(appSelect.value, 10);
+                if (selectedOpt && selectedOpt.dataset.jobId) {
+                    payload.jobId = parseInt(selectedOpt.dataset.jobId, 10);
+                }
+                if (selectedOpt && selectedOpt.dataset.candidateId) {
+                    payload.candidateId = parseInt(selectedOpt.dataset.candidateId, 10);
+                }
             }
 
             try {
@@ -484,20 +607,22 @@
                 });
 
                 if (res.ok) {
-                    showAlert(editInterviewId ? "Interview updated successfully!" : "Interview scheduled successfully!", "success");
+                    showAlert(editInterviewId
+                        ? 'Interview updated! Candidate and interviewer have been notified.'
+                        : 'Interview scheduled! Candidate and interviewer have been notified.', 'success');
                     setTimeout(() => {
                         window.location.href = '/interview/list.html';
                     }, 1200);
                 } else {
-                    const err = await res.json();
-                    let msg = err.message || "Failed to schedule interview.";
+                    const err = await res.json().catch(() => ({}));
+                    let msg = err.message || 'Failed to save interview.';
                     if (err.errors) {
                         msg = Object.values(err.errors).join(', ');
                     }
-                    showAlert(msg, "error");
+                    showAlert(msg, 'error');
                 }
             } catch (e) {
-                showAlert("Error submitting interview request.", "error");
+                showAlert('Error submitting interview request.', 'error');
             }
         }
 

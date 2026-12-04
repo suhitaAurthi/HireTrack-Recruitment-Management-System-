@@ -25,4 +25,6 @@ public class NotificationRequestDto {
     private String message;
 
     private NotificationType type;
+
+    private Long interviewId;
 }

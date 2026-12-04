@@ -14,6 +14,11 @@ public interface NotificationService {
     /** Convenience overload for triggering notifications from other services. */
     NotificationResponseDto createNotification(Long recipientId, String message, NotificationType type);
 
+    /** Overload including related interview ID for interview lifecycle notifications. */
+    default NotificationResponseDto createNotification(Long recipientId, String message, NotificationType type, Long interviewId) {
+        return createNotification(recipientId, message, type);
+    }
+
     /** Retrieve all notifications for a user, newest first. */
     List<NotificationResponseDto> getNotificationsForUser(Long userId);
 

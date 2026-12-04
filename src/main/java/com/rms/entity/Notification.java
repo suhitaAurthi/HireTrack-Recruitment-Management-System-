@@ -47,6 +47,10 @@ public class Notification {
     @Builder.Default
     private NotificationType type = NotificationType.GENERAL;
 
+    /** Optional related interview ID for interview scheduled/rescheduled/cancelled notifications. */
+    @Column(name = "interview_id")
+    private Long interviewId;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

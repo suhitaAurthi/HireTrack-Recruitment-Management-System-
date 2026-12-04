@@ -98,6 +98,9 @@ class NotificationWorkflowIntegrationTest {
                 .employmentType("Full-Time")
                 .description("Build scalable backend services.")
                 .active(true)
+                .published(true)
+                .status(JobStatus.PUBLISHED)
+                .createdBy(recruiter)
                 .build());
 
         Application appA = applicationRepository.save(Application.builder()
@@ -162,9 +165,20 @@ class NotificationWorkflowIntegrationTest {
         assertThat(aNotifications).allMatch(n -> n.getRecipientId().equals(candidateUserA.getId()));
         assertThat(notificationService.getUnreadCount(candidateUserA.getId())).isEqualTo(4L);
 
-        // Verify Candidate B and Recruiter received ZERO notifications (no misrouting or ID confusion).
+        // Verify assigned recruiter received the 3 interview lifecycle notifications (with interviewId)
+        List<NotificationResponseDto> recruiterNotifs = notificationService.getNotificationsForUser(recruiter.getId());
+        assertThat(recruiterNotifs).hasSize(3);
+        assertThat(recruiterNotifs)
+                .extracting(NotificationResponseDto::getType)
+                .containsExactlyInAnyOrder(
+                        NotificationType.INTERVIEW_SCHEDULED,
+                        NotificationType.INTERVIEW_RESCHEDULED,
+                        NotificationType.INTERVIEW_CANCELLED
+                );
+        assertThat(recruiterNotifs).allMatch(n -> n.getInterviewId() != null);
+
+        // Verify Candidate B (unrelated applicant) received ZERO notifications (no misrouting or ID confusion).
         assertThat(notificationService.getNotificationsForUser(candidateUserB.getId())).isEmpty();
-        assertThat(notificationService.getNotificationsForUser(recruiter.getId())).isEmpty();
 
         // Mark all as read for Candidate A and verify unread count drops to 0.
         int marked = notificationService.markAllAsRead(candidateUserA.getId());

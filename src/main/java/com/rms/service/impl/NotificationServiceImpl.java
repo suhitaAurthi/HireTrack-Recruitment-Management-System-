@@ -32,11 +32,16 @@ public class NotificationServiceImpl implements NotificationService {
         if (request == null) {
             throw new InvalidRequestException("Notification details are required");
         }
-        return createNotification(request.getRecipientId(), request.getMessage(), request.getType());
+        return createNotification(request.getRecipientId(), request.getMessage(), request.getType(), request.getInterviewId());
     }
 
     @Override
     public NotificationResponseDto createNotification(Long recipientId, String message, NotificationType type) {
+        return createNotification(recipientId, message, type, null);
+    }
+
+    @Override
+    public NotificationResponseDto createNotification(Long recipientId, String message, NotificationType type, Long interviewId) {
         if (recipientId == null) {
             throw new InvalidRequestException("Recipient user ID is required");
         }
@@ -56,6 +61,7 @@ public class NotificationServiceImpl implements NotificationService {
                 .message(trimmedMessage)
                 .read(false)
                 .type(type != null ? type : NotificationType.GENERAL)
+                .interviewId(interviewId)
                 .build();
 
         return mapToDto(notificationRepository.save(notification));
@@ -167,6 +173,7 @@ public class NotificationServiceImpl implements NotificationService {
                 .message(n.getMessage())
                 .read(n.getRead())
                 .type(n.getType())
+                .interviewId(n.getInterviewId())
                 .createdAt(n.getCreatedAt())
                 .build();
     }
