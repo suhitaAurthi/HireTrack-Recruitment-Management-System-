@@ -238,6 +238,25 @@ class JobServiceImplTest {
     }
 
     @Test
+    @DisplayName("Should list every vacancy for recruiters, including drafts and closed ones")
+    void shouldListAllJobsNewestFirst() {
+        Job draft = existingJob(true);
+        draft.setId(2L);
+        draft.setTitle("Data Analyst");
+        draft.setPublished(false);
+        Job closed = existingJob(false);
+        when(jobRepository.findAll(any(org.springframework.data.domain.Sort.class)))
+                .thenReturn(List.of(draft, closed));
+
+        assertThat(jobService.getAllJobs())
+                .extracting(JobResponseDto::getTitle)
+                .containsExactly("Data Analyst", "Backend Engineer");
+        assertThat(jobService.getAllJobs())
+                .extracting(JobResponseDto::getPublished)
+                .containsExactly(false, true);
+    }
+
+    @Test
     @DisplayName("Should close an open vacancy")
     void shouldCloseJob() {
         when(jobRepository.findById(1L)).thenReturn(Optional.of(existingJob(true)));
@@ -309,6 +328,107 @@ class JobServiceImplTest {
     private Job jobWithDeadline(LocalDate deadline) {
         Job job = existingJob(true);
         job.setApplicationDeadline(deadline);
+        return job;
+    }
+
+    @Test
+    @DisplayName("Search: Should match the title ignoring case and surrounding spaces")
+    void shouldSearchTitleIgnoringCase() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(titled("Senior Java Engineer"), titled("DevOps Lead")));
+
+        assertThat(jobService.searchActiveJobs("  JAVA ")).extracting(JobResponseDto::getTitle)
+                .containsExactly("Senior Java Engineer");
+    }
+
+    @Test
+    @DisplayName("Search: A blank query should return every open vacancy")
+    void shouldReturnAllForBlankSearch() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(titled("Senior Java Engineer"), titled("DevOps Lead")));
+
+        assertThat(jobService.searchActiveJobs("   ")).hasSize(2);
+        assertThat(jobService.searchActiveJobs(null)).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Search: Special characters should be matched literally, not as patterns")
+    void shouldTreatSearchTextLiterally() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(titled("Engineer (Java)"), titled("Data Analyst")));
+
+        assertThat(jobService.searchActiveJobs("(java)")).extracting(JobResponseDto::getTitle)
+                .containsExactly("Engineer (Java)");
+        assertThat(jobService.searchActiveJobs("%")).isEmpty();
+        assertThat(jobService.searchActiveJobs(".*")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Filter: Should keep only vacancies in the chosen category, location and employment type")
+    void shouldFilterByCategoryLocationAndType() {
+        Job match = existingJob(true);
+        match.setCategory("DevOps");
+        Job otherLocation = existingJob(true);
+        otherLocation.setCategory("DevOps");
+        otherLocation.setLocation("Dhaka");
+        Job otherType = existingJob(true);
+        otherType.setCategory("DevOps");
+        otherType.setEmploymentType("Contract");
+        Job otherCategory = existingJob(true);
+        otherCategory.setCategory("Data");
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(match, otherLocation, otherType, otherCategory));
+
+        assertThat(jobService.searchActiveJobs(null, "devops", " khulna ", "FULL-TIME"))
+                .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Filter: Should combine the title search with the filters")
+    void shouldCombineTitleWithFilters() {
+        Job javaInKhulna = titled("Senior Java Engineer");
+        Job javaInDhaka = titled("Junior Java Engineer");
+        javaInDhaka.setLocation("Dhaka");
+        Job devOpsInKhulna = titled("DevOps Lead");
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(javaInKhulna, javaInDhaka, devOpsInKhulna));
+
+        assertThat(jobService.searchActiveJobs("java", null, "Khulna", null))
+                .extracting(JobResponseDto::getTitle)
+                .containsExactly("Senior Java Engineer");
+    }
+
+    @Test
+    @DisplayName("Filter: Blank filters should be ignored")
+    void shouldIgnoreBlankFilters() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(existingJob(true), titled("DevOps Lead")));
+
+        assertThat(jobService.searchActiveJobs(" ", "  ", "", null)).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Filter: A vacancy with no category should not match a category filter")
+    void shouldNotMatchMissingCategory() {
+        when(jobRepository.findOpenForApplications(LocalDate.now()))
+                .thenReturn(List.of(existingJob(true)));
+
+        assertThat(jobService.searchActiveJobs(null, "DevOps", null, null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Filter: Category filter should match literally, not as a pattern")
+    void shouldMatchCategoryLiterally() {
+        Job job = existingJob(true);
+        job.setCategory("Data");
+        when(jobRepository.findOpenForApplications(LocalDate.now())).thenReturn(List.of(job));
+
+        assertThat(jobService.searchActiveJobs(null, ".*", null, null)).isEmpty();
+    }
+
+    private Job titled(String title) {
+        Job job = existingJob(true);
+        job.setTitle(title);
         return job;
     }
 

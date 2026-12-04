@@ -45,9 +45,57 @@ class JobControllerTest {
     @WithMockUser
     @DisplayName("GET /api/jobs/active - Authenticated users can list active vacancies")
     void shouldGetActiveJobs() throws Exception {
-        when(jobService.getActiveJobs()).thenReturn(List.of(response(true)));
+        when(jobService.searchActiveJobs(null, null, null, null)).thenReturn(List.of(response(true)));
 
         mockMvc.perform(get("/api/jobs/active"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Backend Engineer"));
+    }
+
+    @Test
+    @WithMockUser(roles = "RECRUITER")
+    @DisplayName("GET /api/jobs/manage - Recruiter gets every vacancy, including drafts and closed ones")
+    void shouldListAllJobsForRecruiter() throws Exception {
+        when(jobService.getAllJobs()).thenReturn(List.of(response(true), response(false)));
+
+        mockMvc.perform(get("/api/jobs/manage"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].active").value(false));
+    }
+
+    @Test
+    @WithMockUser(roles = "CANDIDATE")
+    @DisplayName("GET /api/jobs/manage - Candidate is forbidden")
+    void shouldForbidCandidateListingAllJobs() throws Exception {
+        mockMvc.perform(get("/api/jobs/manage"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(jobService);
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("GET /api/jobs/active?q= - Passes the title search to the service")
+    void shouldPassTitleSearchToService() throws Exception {
+        when(jobService.searchActiveJobs("java", null, null, null)).thenReturn(List.of(response(true)));
+
+        mockMvc.perform(get("/api/jobs/active").param("q", "java"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Backend Engineer"));
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("GET /api/jobs/active with category, location and type - Passes every filter to the service")
+    void shouldPassAllFiltersToService() throws Exception {
+        when(jobService.searchActiveJobs(null, "DevOps", "Khulna", "Full-Time"))
+                .thenReturn(List.of(response(true)));
+
+        mockMvc.perform(get("/api/jobs/active")
+                        .param("category", "DevOps")
+                        .param("location", "Khulna")
+                        .param("employmentType", "Full-Time"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("Backend Engineer"));
     }

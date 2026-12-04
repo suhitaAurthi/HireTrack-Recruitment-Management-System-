@@ -19,9 +19,24 @@ public class JobController {
 
     private final JobService jobService;
 
+    /**
+     * Open vacancies. Optional filters, all combined:
+     * ?q= (part of the title), ?category=, ?location= and ?employmentType= (exact, ignoring case).
+     */
     @GetMapping("/active")
-    public ResponseEntity<List<JobResponseDto>> getActiveJobs() {
-        return ResponseEntity.ok(jobService.getActiveJobs());
+    public ResponseEntity<List<JobResponseDto>> getActiveJobs(
+            @RequestParam(name = "q", required = false) String titleQuery,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "location", required = false) String location,
+            @RequestParam(name = "employmentType", required = false) String employmentType) {
+        return ResponseEntity.ok(jobService.searchActiveJobs(titleQuery, category, location, employmentType));
+    }
+
+    /** Every vacancy, including unpublished, closed and expired ones. Used by the recruiter job list. */
+    @GetMapping("/manage")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<List<JobResponseDto>> getAllJobs() {
+        return ResponseEntity.ok(jobService.getAllJobs());
     }
 
     @GetMapping("/{id}")
