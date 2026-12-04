@@ -153,12 +153,12 @@
             </div>
 
             <div class="filter-bar">
-                <select id="statusFilter" class="filter-select" onchange="renderJobs()">
+                <select id="statusFilter" class="filter-select" onchange="loadJobs()">
                     <option value="ALL">All statuses</option>
-                    <option value="Published">Published</option>
-                    <option value="Draft">Draft (not published)</option>
-                    <option value="Expired">Expired</option>
-                    <option value="Closed">Closed</option>
+                    <option value="PUBLISHED">Published</option>
+                    <option value="DRAFT">Draft (not published)</option>
+                    <option value="EXPIRED">Expired</option>
+                    <option value="CLOSED">Closed</option>
                 </select>
                 <button class="btn-small" onclick="loadJobs()">↻ Refresh</button>
                 <a href="/job/form.html" class="btn-small" style="margin-left:auto; background:var(--primary); border-color:var(--primary); color:#fff;">+ New Vacancy</a>
@@ -169,7 +169,8 @@
                     <thead>
                         <tr>
                             <th>Vacancy</th>
-                            <th>Category</th>
+                            <th>Owner / Team</th>
+                            <th>Posted</th>
                             <th>Deadline</th>
                             <th>Positions</th>
                             <th>Status</th>
@@ -185,12 +186,24 @@
 
     <script>
         let allJobs = [];
+        let approvedTeams = [];
+        let currentUser = null;
 
         document.addEventListener('DOMContentLoaded', async () => {
             await loadCurrentUser();
+            await loadApprovedTeams();
             showSavedMessage();
             loadJobs();
         });
+
+        async function loadApprovedTeams() {
+            try {
+                const res = await fetch('/api/teams/my/approved');
+                approvedTeams = res.ok ? await res.json() : [];
+            } catch (e) {
+                approvedTeams = [];
+            }
+        }
 
         // The job form redirects here with ?saved=created or ?saved=updated.
         function showSavedMessage() {
@@ -213,6 +226,7 @@
                     return;
                 }
                 const user = await res.json();
+                currentUser = user;
                 const role = (user.roles && user.roles.length > 0) ? user.roles[0].replace('ROLE_', '') : '';
                 if (role !== 'RECRUITER' && role !== 'ADMIN') {
                     window.location.replace('/dashboard.html');
@@ -228,8 +242,12 @@
         }
 
         async function loadJobs() {
+            const filter = document.getElementById('statusFilter').value;
+            const url = filter && filter !== 'ALL'
+                ? `/api/jobs/manage?status=${encodeURIComponent(filter)}`
+                : '/api/jobs/manage';
             try {
-                const res = await fetch('/api/jobs/manage');
+                const res = await fetch(url);
                 if (res.status === 401) {
                     window.location.replace('/login.html');
                     return;
@@ -245,63 +263,109 @@
             }
         }
 
-        function todayIso() {
-            const d = new Date();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${d.getFullYear()}-${month}-${day}`;
+        function formatDateDDMMYYYY(val) {
+            if (!val) return null;
+            const str = String(val);
+            const datePart = str.includes('T') ? str.split('T')[0] : str;
+            const parts = datePart.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return str;
         }
 
-        // Derives the label shown to the recruiter from the vacancy's flags and deadline.
         function statusOf(job) {
-            if (!job.active) return 'Closed';
-            if (job.applicationDeadline && job.applicationDeadline < todayIso()) return 'Expired';
-            return job.published ? 'Published' : 'Draft';
+            if (job.status) return job.status;
+            if (!job.active) return 'CLOSED';
+            if (job.published && job.applicationDeadline && new Date(job.applicationDeadline + 'T23:59:59') < new Date()) return 'EXPIRED';
+            return job.published ? 'PUBLISHED' : 'DRAFT';
+        }
+
+        function statusLabel(code) {
+            const map = { PUBLISHED: 'Published', DRAFT: 'Draft', EXPIRED: 'Expired', CLOSED: 'Closed' };
+            return map[code] || code;
         }
 
         function renderJobs() {
-            const filter = document.getElementById('statusFilter').value;
             const body = document.getElementById('jobsTableBody');
             const empty = document.getElementById('jobsEmpty');
 
-            const visible = allJobs.filter(job => filter === 'ALL' || statusOf(job) === filter);
             body.innerHTML = '';
-            empty.style.display = visible.length === 0 ? 'block' : 'none';
+            empty.style.display = allJobs.length === 0 ? 'block' : 'none';
 
-            visible.forEach(job => {
-                const status = statusOf(job);
+            allJobs.forEach(job => {
+                const statusCode = statusOf(job);
+                const label = statusLabel(statusCode);
+                const posted = job.postedDateFormatted || formatDateDDMMYYYY(job.createdAt) || '—';
+                const deadline = job.deadlineFormatted || formatDateDDMMYYYY(job.applicationDeadline) || 'No deadline';
+                const ownerText = job.createdByName || '—';
+                const isAdmin = currentUser && (currentUser.roles || []).includes('ROLE_ADMIN');
+                const canChangeTeam = approvedTeams.length > 0 && (isAdmin || (currentUser && job.createdById === currentUser.id));
+                const teamControl = canChangeTeam
+                    ? `<select class="filter-select" style="margin-top:4px; padding:0.2rem 0.45rem; font-size:0.75rem; max-width:170px;" onchange="changeJobTeam(${job.id}, this.value)">
+                            <option value="" ${!job.teamId ? 'selected' : ''}>Private</option>
+                            ${approvedTeams.map(t => `<option value="${t.id}" ${job.teamId === t.id ? 'selected' : ''}>Team: ${escapeHtml(t.name)}</option>`).join('')}
+                       </select>`
+                    : (job.teamName ? `<div class="job-sub">Team: ${escapeHtml(job.teamName)}</div>` : '<div class="job-sub">Private</div>');
+
                 const row = document.createElement('tr');
                 row.innerHTML = `
                     <td>
-                        <div class="job-title">${escapeHtml(job.title)}</div>
+                        <div class="job-title"><a href="/job/detail.html?id=${job.id}" style="color:inherit; text-decoration:none;">${escapeHtml(job.title)}</a></div>
                         <div class="job-sub">${escapeHtml(job.department)} · ${escapeHtml(job.location)} · ${escapeHtml(job.employmentType)}</div>
                     </td>
-                    <td>${escapeHtml(job.category || '—')}</td>
-                    <td>${escapeHtml(job.applicationDeadline || 'No deadline')}</td>
+                    <td>
+                        <div>${escapeHtml(ownerText)}</div>
+                        ${teamControl}
+                    </td>
+                    <td>${escapeHtml(posted)}</td>
+                    <td>${escapeHtml(deadline)}</td>
                     <td>${job.openPositions ?? 1}</td>
-                    <td><span class="status-pill status-${status.toLowerCase()}">${status}</span></td>
-                    <td><div class="actions">${actionButtons(job, status)}</div></td>
+                    <td><span class="status-pill status-${label.toLowerCase()}">${label}</span></td>
+                    <td><div class="actions">${actionButtons(job, statusCode)}</div></td>
                 `;
                 body.appendChild(row);
             });
         }
 
-        function actionButtons(job, status) {
+        function actionButtons(job, statusCode) {
             const buttons = [];
-            if (job.active && !job.published) {
+            if (statusCode === 'DRAFT') {
                 buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'publish')">Publish</button>`);
-            }
-            if (job.active && job.published) {
-                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'unpublish')">Unpublish</button>`);
-            }
-            if (job.active) {
                 buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'close')">Close</button>`);
-            } else {
+            } else if (statusCode === 'PUBLISHED') {
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'unpublish')">Unpublish</button>`);
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'close')">Close</button>`);
+            } else if (statusCode === 'EXPIRED') {
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'reopen')">Reopen</button>`);
+                buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'close')">Close</button>`);
+            } else if (statusCode === 'CLOSED') {
                 buttons.push(`<button class="btn-small" onclick="runAction(${job.id}, 'reopen')">Reopen</button>`);
             }
             buttons.push(`<a class="btn-small" href="/job/form.html?id=${job.id}">Edit</a>`);
             buttons.push(`<button class="btn-small danger" onclick="deleteJob(${job.id}, '${escapeJs(job.title)}')">Delete</button>`);
             return buttons.join('');
+        }
+
+        async function changeJobTeam(jobId, teamIdValue) {
+            const teamId = teamIdValue ? Number(teamIdValue) : null;
+            try {
+                const res = await fetch(`/api/jobs/${jobId}/team`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ teamId: teamId })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showAlert(data.message || 'Could not update team sharing.', false);
+                    await loadJobs();
+                    return;
+                }
+                showAlert(teamId ? 'Vacancy shared with the selected team.' : 'Vacancy set to Private.', true);
+                await loadJobs();
+            } catch (e) {
+                showAlert('Could not reach the server. Please try again.', false);
+            }
         }
 
         async function runAction(jobId, action) {

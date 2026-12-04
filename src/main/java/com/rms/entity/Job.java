@@ -82,6 +82,20 @@ public class Job {
     @Column(nullable = false)
     private Boolean published = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private JobStatus status;
+
+    /** The recruiter (or admin) who created and owns this vacancy. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_id")
+    private User createdBy;
+
+    /** Optional recruiter team this vacancy is shared with (only active when team is APPROVED). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "team_id")
+    private RecruiterTeam team;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;
@@ -90,11 +104,51 @@ public class Job {
     private LocalDateTime updatedAt;
 
     /**
-     * Candidates may see and apply for a vacancy only while it is open, published
-     * and still within its application deadline.
+     * Resolves the authoritative vacancy status (DRAFT, PUBLISHED, CLOSED, EXPIRED).
+     * Manual CLOSED always remains distinguishable from automatic EXPIRED.
+     */
+    @Transient
+    public JobStatus getEffectiveStatus() {
+        if (status == JobStatus.CLOSED || !Boolean.TRUE.equals(active)) {
+            return JobStatus.CLOSED;
+        }
+        if (status == JobStatus.EXPIRED) {
+            return JobStatus.EXPIRED;
+        }
+        if (Boolean.TRUE.equals(published) && isDeadlinePassed()) {
+            return JobStatus.EXPIRED;
+        }
+        if (status == JobStatus.DRAFT || !Boolean.TRUE.equals(published)) {
+            return JobStatus.DRAFT;
+        }
+        return JobStatus.PUBLISHED;
+    }
+
+    /** Synchronizes persisted status to EXPIRED when a published vacancy passes its deadline. */
+    public boolean syncExpirationIfNeeded() {
+        if (Boolean.TRUE.equals(active)
+                && Boolean.TRUE.equals(published)
+                && status != JobStatus.CLOSED
+                && status != JobStatus.EXPIRED
+                && isDeadlinePassed()) {
+            this.status = JobStatus.EXPIRED;
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Candidates may see and apply for a vacancy only while it is PUBLISHED
+     * (active, published, not closed, and not past its application deadline).
      */
     public boolean isVisibleToCandidates() {
-        return active && published && !isDeadlinePassed();
+        return getEffectiveStatus() == JobStatus.PUBLISHED;
+    }
+
+    /** Interviews may only be scheduled for PUBLISHED, non-expired, non-closed vacancies. */
+    @Transient
+    public boolean isEligibleForInterviews() {
+        return getEffectiveStatus() == JobStatus.PUBLISHED;
     }
 
     /** The deadline day itself still accepts applications. A vacancy without a deadline never expires. */

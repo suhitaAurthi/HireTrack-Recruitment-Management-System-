@@ -4,8 +4,10 @@ import com.rms.dto.JobRankingResponseDto;
 import com.rms.dto.JobResponseDto;
 import com.rms.entity.Job;
 import com.rms.repository.JobRepository;
+import com.rms.service.JobService;
 import com.rms.service.RankingService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,12 +27,19 @@ public class RankingController {
     private final RankingService rankingService;
     private final JobRepository jobRepository;
 
+    @Autowired(required = false)
+    private JobService jobService;
+
     /**
-     * Returns all jobs (active and closed) for the ranking job selector dropdown.
+     * Returns jobs visible to the logged-in recruiter (own + approved team) or admin (all)
+     * for the ranking job selector dropdown.
      */
     @GetMapping("/jobs")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
     public ResponseEntity<List<JobResponseDto>> getJobsForRanking() {
+        if (jobService != null) {
+            return ResponseEntity.ok(jobService.getAllJobs());
+        }
         List<JobResponseDto> jobs = jobRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
                 .stream()
                 .map(this::mapJobSummary)

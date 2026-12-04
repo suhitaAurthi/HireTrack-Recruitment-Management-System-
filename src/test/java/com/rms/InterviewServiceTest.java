@@ -92,7 +92,9 @@ class InterviewServiceTest {
         assertThat(application.getStatus()).isEqualTo(ApplicationStatus.INTERVIEW_SCHEDULED);
         verify(applicationRepository).save(application);
         verify(notificationService).createNotification(
-                eq(1L), contains("Your interview has been scheduled"), eq(NotificationType.INTERVIEW_SCHEDULED));
+                eq(1L), contains("Your interview has been scheduled"), eq(NotificationType.INTERVIEW_SCHEDULED), eq(501L));
+        verify(notificationService).createNotification(
+                eq(2L), contains("assigned to interview"), eq(NotificationType.INTERVIEW_SCHEDULED), eq(501L));
     }
 
     @Test
@@ -178,6 +180,8 @@ class InterviewServiceTest {
         assertThat(result.getStatus()).isEqualTo(InterviewStatus.CANCELLED);
         assertThat(application.getStatus()).isEqualTo(ApplicationStatus.SHORTLISTED);
         verify(notificationService).createNotification(
-                eq(1L), contains("Your interview has been cancelled"), eq(NotificationType.INTERVIEW_CANCELLED));
+                eq(1L), contains("Your interview has been cancelled"), eq(NotificationType.INTERVIEW_CANCELLED), eq(501L));
+        verify(notificationService).createNotification(
+                eq(2L), contains("has been cancelled"), eq(NotificationType.INTERVIEW_CANCELLED), eq(501L));
     }
 }

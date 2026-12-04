@@ -2,20 +2,17 @@ package com.rms.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rms.config.SecurityConfig;
+import com.rms.dto.InterviewCandidateOptionDto;
+import com.rms.dto.InterviewFormDto;
 import com.rms.dto.InterviewRequestDto;
 import com.rms.dto.InterviewResponseDto;
-import com.rms.entity.Application;
-import com.rms.entity.CandidateProfile;
+import com.rms.dto.InterviewVacancyOptionDto;
+import com.rms.dto.UserResponseDto;
 import com.rms.entity.InterviewMode;
 import com.rms.entity.InterviewStatus;
-import com.rms.entity.Job;
-import com.rms.entity.Role;
-import com.rms.entity.RoleType;
-import com.rms.entity.User;
+import com.rms.entity.JobStatus;
 import com.rms.exception.GlobalExceptionHandler;
 import com.rms.exception.ResourceNotFoundException;
-import com.rms.repository.ApplicationRepository;
-import com.rms.repository.UserRepository;
 import com.rms.service.InterviewService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +27,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -51,12 +47,6 @@ class InterviewControllerTest {
 
     @MockBean
     private InterviewService interviewService;
-
-    @MockBean
-    private ApplicationRepository applicationRepository;
-
-    @MockBean
-    private UserRepository userRepository;
 
     private InterviewResponseDto sampleResponse;
     private LocalDateTime scheduledTime;
@@ -128,22 +118,34 @@ class InterviewControllerTest {
     @WithMockUser(roles = "RECRUITER")
     @DisplayName("GET /api/interviews/form - Opening scheduling form metadata")
     void shouldGetInterviewForm() throws Exception {
-        User candidate = User.builder().id(100L).username("johndoe").firstName("John").lastName("Doe").build();
-        CandidateProfile profile = CandidateProfile.builder().id(20L).user(candidate).build();
-        Job job = Job.builder().id(5L).title("Software Engineer").build();
-        Application app = Application.builder().id(10L).job(job).candidateProfile(profile).build();
+        InterviewFormDto formDto = InterviewFormDto.builder()
+                .applicationId(10L)
+                .jobId(5L)
+                .jobTitle("Software Engineer")
+                .candidateFullName("John Doe")
+                .currentRecruiterId(2L)
+                .currentRecruiterName("Alice Recruiter")
+                .eligibleVacancies(List.of(InterviewVacancyOptionDto.builder()
+                        .jobId(5L).title("Software Engineer").status(JobStatus.PUBLISHED).build()))
+                .eligibleCandidates(List.of(InterviewCandidateOptionDto.builder()
+                        .applicationId(10L).candidateId(20L).candidateFullName("John Doe")
+                        .jobId(5L).jobTitle("Software Engineer").build()))
+                .eligibleInterviewers(List.of(UserResponseDto.builder()
+                        .id(2L).username("alice").firstName("Alice").lastName("Recruiter")
+                        .enabled(true).roles(Set.of("ROLE_RECRUITER")).build()))
+                .availableModes(List.of(InterviewMode.ONLINE, InterviewMode.ONSITE))
+                .defaultDurationMinutes(60)
+                .build();
 
-        User recruiter = User.builder().id(2L).username("alice").firstName("Alice").lastName("Recruiter")
-                .enabled(true).roles(Set.of(Role.builder().id(1L).name(RoleType.ROLE_RECRUITER).build())).build();
-
-        when(applicationRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(app));
-        when(userRepository.findAll()).thenReturn(List.of(recruiter));
+        when(interviewService.getInterviewFormMetadata(10L, null)).thenReturn(formDto);
 
         mockMvc.perform(get("/api/interviews/form").param("applicationId", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.applicationId").value(10))
                 .andExpect(jsonPath("$.jobTitle").value("Software Engineer"))
                 .andExpect(jsonPath("$.candidateFullName").value("John Doe"))
+                .andExpect(jsonPath("$.eligibleVacancies[0].title").value("Software Engineer"))
+                .andExpect(jsonPath("$.eligibleCandidates[0].candidateFullName").value("John Doe"))
                 .andExpect(jsonPath("$.eligibleInterviewers[0].username").value("alice"));
     }
 

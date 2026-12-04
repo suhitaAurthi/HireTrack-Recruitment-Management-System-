@@ -1,5 +1,6 @@
 package com.rms.dto;
 
+import com.rms.entity.JobStatus;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -31,5 +32,16 @@ public class JobResponseDto {
     private Set<String> requiredSkills;
     private Boolean active;
     private Boolean published;
+    private JobStatus status;
+
+    private Long createdById;
+    private String createdByName;
+    private Long teamId;
+    private String teamName;
+
     private LocalDateTime createdAt;
+
+    /** Display-formatted dates in DD/MM/YYYY for consistent frontend rendering. */
+    private String postedDateFormatted;
+    private String deadlineFormatted;
 }

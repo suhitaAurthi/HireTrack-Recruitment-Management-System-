@@ -25,6 +25,10 @@ public class InterviewRequestDto {
 
     private Long applicationId;
 
+    /** Optional cross-check fields validated against the application when supplied. */
+    private Long jobId;
+    private Long candidateId;
+
     @NotNull(message = "Interviewer ID is required")
     private Long interviewerId;
 

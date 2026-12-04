@@ -21,10 +21,10 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     List<Application> findByJobIdOrderByAppliedAtDesc(Long jobId);
 
-    @Query("SELECT a FROM Application a JOIN FETCH a.job JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user LEFT JOIN FETCH a.reviewedBy WHERE a.id = :id")
+    @Query("SELECT a FROM Application a JOIN FETCH a.job j LEFT JOIN FETCH j.createdBy LEFT JOIN FETCH j.team JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user LEFT JOIN FETCH a.reviewedBy WHERE a.id = :id")
     Optional<Application> findByIdWithDetails(@Param("id") Long id);
 
-    @Query("SELECT a FROM Application a JOIN FETCH a.job JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user LEFT JOIN FETCH a.reviewedBy ORDER BY a.appliedAt DESC")
+    @Query("SELECT a FROM Application a JOIN FETCH a.job j LEFT JOIN FETCH j.createdBy LEFT JOIN FETCH j.team JOIN FETCH a.candidateProfile cp JOIN FETCH cp.user LEFT JOIN FETCH a.reviewedBy ORDER BY a.appliedAt DESC")
     List<Application> findAllWithDetails();
 
     @Query("SELECT a FROM Application a JOIN FETCH a.job LEFT JOIN FETCH a.reviewedBy WHERE a.candidateProfile.id = :candidateProfileId ORDER BY a.appliedAt DESC")

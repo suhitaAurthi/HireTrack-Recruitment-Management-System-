@@ -595,6 +595,36 @@
                 </table>
             </div>
         </section>
+
+        <!-- RECRUITER TEAM APPROVALS -->
+        <section class="editorial-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Recruiter Team Approvals</h2>
+                    <span class="card-caption">Approve or reject recruiter teams so approved members can share vacancies and interview scheduling</span>
+                </div>
+                <button class="btn-outline" onclick="loadTeams()">↻ Refresh</button>
+            </div>
+
+            <div id="teamsEmpty" style="display: none; text-align: center; padding: 1.5rem; color: var(--slate-500); font-size: 0.875rem;">
+                No recruiter teams created yet.
+            </div>
+
+            <div id="teamsTableWrap" style="display: none; overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Team</th>
+                            <th>Owner</th>
+                            <th>Members</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teamsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
     </main>
 
     <script>
@@ -640,6 +670,7 @@
 
                 loadApplications();
                 loadUsers();
+                loadTeams();
             } catch (e) {
                 window.location.replace('/login.html');
             }
@@ -900,6 +931,62 @@
                 }
             } catch (e) {
                 showAlert('Network error updating user status.', false);
+            }
+        }
+
+        async function loadTeams() {
+            const wrap = document.getElementById('teamsTableWrap');
+            const empty = document.getElementById('teamsEmpty');
+            const tbody = document.getElementById('teamsTableBody');
+            try {
+                const res = await fetch('/api/admin/teams');
+                if (!res.ok) return;
+                const teams = await res.json();
+                tbody.innerHTML = '';
+                if (!teams.length) {
+                    wrap.style.display = 'none';
+                    empty.style.display = 'block';
+                    return;
+                }
+                empty.style.display = 'none';
+                wrap.style.display = 'block';
+                teams.forEach(t => {
+                    const memberNames = (t.members || []).map(m => `${m.fullName} (@${m.username})`).join(', ');
+                    const badgeClass = t.status === 'APPROVED' ? 'account-active' : 'account-disabled';
+                    const statusText = t.status === 'PENDING'
+                        ? (t.submittedForApproval ? 'PENDING APPROVAL' : 'PENDING (NOT SUBMITTED)')
+                        : t.status;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>
+                            <div style="font-weight: 600; color: var(--slate-900);">${escapeHtml(t.name)}</div>
+                            <div style="font-size: 0.75rem; color: var(--slate-400);">${escapeHtml(t.description || '')}</div>
+                        </td>
+                        <td>${escapeHtml(t.createdByName || '—')}</td>
+                        <td style="font-size: 0.8rem; color: var(--slate-600);">${escapeHtml(memberNames || '—')}</td>
+                        <td><span class="status-badge ${badgeClass}">${statusText}</span></td>
+                        <td style="text-align: right; white-space: nowrap;">
+                            ${t.status !== 'APPROVED' ? `<button class="btn-outline btn-success" onclick="decideTeam(${t.id}, 'approve')">Approve</button>` : ''}
+                            ${t.status !== 'REJECTED' ? `<button class="btn-outline btn-danger" style="margin-left:4px;" onclick="decideTeam(${t.id}, 'reject')">Reject</button>` : ''}
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) {}
+        }
+
+        async function decideTeam(teamId, action) {
+            try {
+                const res = await fetch(`/api/admin/teams/${teamId}/${action}`, { method: 'PUT' });
+                if (res.ok) {
+                    showAlert(`Team ${action === 'approve' ? 'approved' : 'rejected'} successfully.`, true);
+                    loadTeams();
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    showAlert(err.message || 'Could not update team status.', false);
+                }
+            } catch (e) {
+                showAlert('Network error updating team status.', false);
             }
         }
 

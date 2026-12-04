@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter Teams | HireTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb; --primary-hover: #1d4ed8; --primary-light: #eff6ff;
+            --slate-900: #0f172a; --slate-800: #1e293b; --slate-700: #334155;
+            --slate-500: #64748b; --slate-400: #94a3b8; --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9; --slate-50: #f8fafc;
+            --emerald-600: #059669; --emerald-50: #ecfdf5;
+            --amber-600: #d97706; --amber-50: #fffbeb;
+            --rose-600: #e11d48; --rose-50: #fff1f2;
+            --radius-lg: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
+        body {
+            background-color: #fbfcfd;
+            background-image: radial-gradient(#e2e8f0 0.75px, transparent 0.75px);
+            background-size: 24px 24px;
+            color: var(--slate-900);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+        .page-container { max-width: 1060px; margin: 2rem auto; padding: 0 1.5rem 3rem; }
+        .card {
+            background: #fff; border: 1px solid var(--slate-200);
+            border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--slate-100); padding-bottom: 0.9rem; }
+        .card-title { font-size: 1.2rem; font-weight: 700; }
+        .card-caption { font-size: 0.85rem; color: var(--slate-500); margin-top: 0.15rem; }
+        .alert-banner { padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1.25rem; display: none; }
+        .alert-success { display: block; background: var(--emerald-50); color: var(--emerald-600); border: 1px solid #a7f3d0; }
+        .alert-error { display: block; background: var(--rose-50); color: var(--rose-600); border: 1px solid #fecdd3; }
+        .form-row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; }
+        .field { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 200px; }
+        .field label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--slate-500); }
+        .field input, .field select { padding: 0.55rem 0.8rem; border: 1px solid var(--slate-200); border-radius: 8px; font-size: 0.875rem; }
+        .btn { padding: 0.5rem 0.95rem; border-radius: 8px; font-size: 0.825rem; font-weight: 600; cursor: pointer; border: 1px solid var(--slate-200); background: #fff; color: var(--slate-700); }
+        .btn:hover { background: var(--slate-50); }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: var(--emerald-600); color: #fff; border-color: var(--emerald-600); }
+        .btn-danger { color: var(--rose-600); border-color: #fecdd3; }
+        .btn-danger:hover { background: var(--rose-50); }
+        .badge { display: inline-flex; font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; text-transform: uppercase; }
+        .badge-approved { background: var(--emerald-50); color: var(--emerald-600); }
+        .badge-pending { background: var(--amber-50); color: var(--amber-600); }
+        .badge-rejected { background: var(--rose-50); color: var(--rose-600); }
+        .team-block { border: 1px solid var(--slate-200); border-radius: 12px; padding: 1.15rem; margin-bottom: 1rem; background: #fff; }
+        .team-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+        .member-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 0.9rem; }
+        .member-chip { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--slate-50); border: 1px solid var(--slate-200); padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.8rem; }
+        .empty { text-align: center; padding: 1.5rem; color: var(--slate-500); font-size: 0.875rem; border: 1px dashed var(--slate-200); border-radius: 10px; background: var(--slate-50); }
+        .invite-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.8rem 1rem; border: 1px solid #bfdbfe; background: #f8fbff; border-radius: 10px; margin-bottom: 0.65rem; }
+    </style>
+</head>
+<body>
+    <header class="top-nav"></header>
+    <script src="/js/navbar.js"></script>
+
+    <main class="page-container">
+        <div id="alertBanner" class="alert-banner"></div>
+
+        <!-- Pending Invitations -->
+        <section class="card" id="invitationsCard">
+            <div class="card-header">
+                <div>
+                    <div style="display:flex; align-items:center; gap:0.55rem;">
+                        <h2 class="card-title">Pending Team Invitations</h2>
+                        <span class="badge badge-pending" id="inviteCountBadge">0 pending</span>
+                    </div>
+                    <p class="card-caption">Accepting adds you to the team. Shared access activates once an Admin approves the team.</p>
+                </div>
+                <button class="btn" onclick="loadInvitations()">↻ Check Invites</button>
+            </div>
+            <div id="invitationsList"><div class="empty">No pending team invitations right now.</div></div>
+        </section>
+
+        <!-- Create New Team -->
+        <section class="card">
+            <div class="card-header">
+                <div>
+                    <h1 class="card-title">Create Recruiter Team</h1>
+                    <p class="card-caption">Create a team, invite registered recruiters, then submit the team for Admin approval.</p>
+                </div>
+            </div>
+            <form id="createTeamForm" onsubmit="createTeam(event)">
+                <div class="form-row">
+                    <div class="field">
+                        <label for="teamName">Team Name *</label>
+                        <input id="teamName" required minlength="2" maxlength="100" placeholder="e.g. Backend Hiring Squad">
+                    </div>
+                    <div class="field" style="flex: 2;">
+                        <label for="teamDesc">Description</label>
+                        <input id="teamDesc" maxlength="500" placeholder="Purpose or hiring focus of this team">
+                    </div>
+                    <button type="submit" class="btn btn-primary">+ Create Team</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- My Teams -->
+        <section class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">My Recruiter Teams</h2>
+                    <p class="card-caption">Only APPROVED teams can share vacancies and interview scheduling.</p>
+                </div>
+                <button class="btn" onclick="loadAll()">↻ Refresh</button>
+            </div>
+            <div id="teamsList"></div>
+        </section>
+    </main>
+
+    <script>
+        let currentUser = null;
+        let visibleJobs = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const meRes = await fetch('/api/auth/me');
+            if (!meRes.ok) { window.location.replace('/login.html'); return; }
+            currentUser = await meRes.json();
+            const roles = currentUser.roles || [];
+            if (!roles.includes('ROLE_RECRUITER') && !roles.includes('ROLE_ADMIN')) {
+                window.location.replace('/dashboard.html');
+                return;
+            }
+            await loadAll();
+        });
+
+        async function loadAll() {
+            await loadVisibleJobs();
+            await Promise.all([loadInvitations(), loadMyTeams()]);
+        }
+
+        async function loadVisibleJobs() {
+            try {
+                const res = await fetch('/api/jobs/manage');
+                visibleJobs = res.ok ? await res.json() : [];
+            } catch (e) {
+                visibleJobs = [];
+            }
+        }
+
+        async function loadInvitations() {
+            const res = await fetch('/api/teams/invitations/pending');
+            if (!res.ok) return;
+            const list = await res.json();
+            const badge = document.getElementById('inviteCountBadge');
+            const navBadge = document.getElementById('teamInviteBadge');
+            const box = document.getElementById('invitationsList');
+            if (badge) {
+                badge.textContent = `${list.length} pending`;
+                badge.className = 'badge ' + (list.length > 0 ? 'badge-pending' : 'badge-approved');
+            }
+            if (navBadge) {
+                navBadge.textContent = String(list.length);
+                navBadge.classList.toggle('ht-nav-hidden', list.length === 0);
+            }
+            if (!list.length) {
+                box.innerHTML = '<div class="empty">No pending team invitations right now. When another recruiter invites you to join their team, it will appear here so you can Accept or Reject it.</div>';
+                return;
+            }
+            box.innerHTML = list.map(inv => `
+                <div class="invite-row">
+                    <div>
+                        <strong>${esc(inv.teamName)}</strong>
+                        <div style="font-size:0.8rem; color:var(--slate-500);">Invited by ${esc(inv.invitedByName)}</div>
+                    </div>
+                    <div style="display:flex; gap:0.5rem;">
+                        <button class="btn btn-success" onclick="respondInvite(${inv.id}, 'accept')">Accept Invitation</button>
+                        <button class="btn btn-danger" onclick="respondInvite(${inv.id}, 'reject')">Reject</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function respondInvite(id, action) {
+            const res = await fetch(`/api/teams/invitations/${id}/${action}`, { method: 'PUT' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                showAlert(action === 'accept' ? 'Joined the team!' : 'Invitation declined.', true);
+                await loadAll();
+            } else {
+                showAlert(data.message || 'Could not respond to invitation.', false);
+            }
+        }
+
+        async function createTeam(e) {
+            e.preventDefault();
+            const res = await fetch('/api/teams', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('teamName').value.trim(),
+                    description: document.getElementById('teamDesc').value.trim()
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                document.getElementById('createTeamForm').reset();
+                showAlert('Team created! Invite teammates, then click "Submit for Admin Approval".', true);
+                await loadMyTeams();
+            } else {
+                showAlert(data.message || 'Could not create team.', false);
+            }
+        }
+
+        async function loadMyTeams() {
+            const res = await fetch('/api/teams/my');
+            const box = document.getElementById('teamsList');
+            if (!res.ok) { box.innerHTML = '<div class="empty">Unable to load teams.</div>'; return; }
+            const teams = await res.json();
+            if (!teams.length) {
+                box.innerHTML = '<div class="empty">You are not part of any recruiter team yet. Create one above!</div>';
+                return;
+            }
+            const isAdmin = (currentUser.roles || []).includes('ROLE_ADMIN');
+            box.innerHTML = '';
+            for (const t of teams) {
+                const isOwner = t.createdById === currentUser.id;
+                const statusClass = t.status === 'APPROVED' ? 'badge-approved' : (t.status === 'REJECTED' ? 'badge-rejected' : 'badge-pending');
+                const approvalNote = t.status === 'APPROVED'
+                    ? 'Active — members can share team vacancies & interviews'
+                    : (t.submittedForApproval ? 'Submitted — awaiting Admin decision' : 'Draft — not yet submitted for Admin approval');
+
+                const membersHtml = (t.members || []).map(m => `
+                    <span class="member-chip">
+                        <span>${esc(m.fullName)} (@${esc(m.username)})${m.owner ? ' · Owner' : ''}</span>
+                        ${(!m.owner && (isOwner || isAdmin || m.recruiterId === currentUser.id))
+                            ? `<button class="btn btn-danger" style="padding:1px 6px; font-size:0.7rem;" onclick="removeMember(${t.id}, ${m.recruiterId})">✕</button>`
+                            : ''}
+                    </span>
+                `).join('');
+
+                const pendingSent = (t.invitations || []).filter(inv => inv.status === 'PENDING');
+                const pendingSentHtml = pendingSent.length > 0 ? `
+                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--slate-400); margin-top:0.5rem;">Pending Sent Invitations (${pendingSent.length})</div>
+                    <div class="member-list">
+                        ${pendingSent.map(inv => `
+                            <span class="member-chip" style="border-color:#fde68a; background:#fffbeb; color:#92400e;">
+                                <span>${esc(inv.invitedRecruiterName)} (@${esc(inv.invitedRecruiterUsername)}) · Awaiting acceptance</span>
+                            </span>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                const teamJobs = visibleJobs.filter(j => j.teamId === t.id);
+                const shareableJobs = visibleJobs.filter(j => j.teamId !== t.id && (isAdmin || j.createdById === currentUser.id));
+
+                const sharedJobsSectionHtml = t.status === 'APPROVED' ? `
+                    <div style="margin-top:0.95rem; padding-top:0.85rem; border-top:1px solid var(--slate-100);">
+                        <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--slate-400); margin-bottom:0.5rem;">Shared Team Vacancies (${teamJobs.length})</div>
+                        ${teamJobs.length > 0 ? teamJobs.map(j => `
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; padding:0.6rem 0.85rem; border:1px solid var(--slate-200); border-radius:9px; background:var(--slate-50); margin-bottom:0.45rem;">
+                                <div>
+                                    <a href="/job/detail.html?id=${j.id}" style="font-weight:700; color:var(--slate-900); text-decoration:none;">${esc(j.title)}</a>
+                                    <div style="font-size:0.76rem; color:var(--slate-500);">
+                                        ${esc(j.department)} · Status: <strong>${esc(j.status || '')}</strong>${j.deadlineFormatted ? ' · Due: ' + esc(j.deadlineFormatted) : ''} · Owner: ${esc(j.createdByName || '—')}
+                                    </div>
+                                </div>
+                                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                                    <a href="/job/detail.html?id=${j.id}" class="btn" style="text-decoration:none; padding:0.3rem 0.65rem; font-size:0.76rem;">View</a>
+                                    <a href="/job/form.html?id=${j.id}" class="btn" style="text-decoration:none; padding:0.3rem 0.65rem; font-size:0.76rem;">Edit</a>
+                                    ${j.status === 'PUBLISHED' ? `<a href="/interview/form.html?jobId=${j.id}" class="btn btn-primary" style="text-decoration:none; padding:0.3rem 0.65rem; font-size:0.76rem;">Schedule Interview</a>` : ''}
+                                    ${(isAdmin || j.createdById === currentUser.id) ? `<button class="btn btn-danger" style="padding:0.3rem 0.65rem; font-size:0.76rem;" onclick="assignJobToTeam(${j.id}, null)">Unshare</button>` : ''}
+                                </div>
+                            </div>
+                        `).join('') : '<div style="font-size:0.82rem; color:var(--slate-500); margin-bottom:0.6rem;">No vacancies are shared with this team yet. Share a vacancy below (or from Manage Jobs) so all teammates can view its jobs, applications, and interviews.</div>'}
+                        ${shareableJobs.length > 0 ? `
+                            <div class="form-row" style="margin-top:0.55rem;">
+                                <div class="field" style="max-width:380px;">
+                                    <label>Share One of Your Vacancies with This Team</label>
+                                    <select id="shareJobSelect-${t.id}">
+                                        <option value="">-- Choose a vacancy to share --</option>
+                                        ${shareableJobs.map(j => `<option value="${j.id}">${esc(j.title)} (${esc(j.status || '')})</option>`).join('')}
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary" onclick="shareSelectedJob(${t.id})">Share with Team</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                ` : `
+                    <div style="margin-top:0.8rem; padding:0.65rem 0.85rem; border-radius:8px; background:var(--amber-50); color:#92400e; font-size:0.8rem;">
+                        Shared vacancies and teammate access activate once an Admin approves this team.
+                    </div>
+                `;
+
+                const block = document.createElement('div');
+                block.className = 'team-block';
+                block.innerHTML = `
+                    <div class="team-head">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:0.5rem;">
+                                <strong style="font-size:1.05rem;">${esc(t.name)}</strong>
+                                <span class="badge ${statusClass}">${t.status}</span>
+                            </div>
+                            <div style="font-size:0.82rem; color:var(--slate-500); margin-top:2px;">${esc(t.description || approvalNote)}</div>
+                            <div style="font-size:0.76rem; color:var(--slate-400); margin-top:2px;">${approvalNote} · Owner: ${esc(t.createdByName)}</div>
+                        </div>
+                        <div style="display:flex; gap:0.5rem;">
+                            ${(isOwner || isAdmin) && t.status === 'PENDING' && !t.submittedForApproval
+                                ? `<button class="btn btn-primary" onclick="submitTeam(${t.id})">Submit for Admin Approval</button>` : ''}
+                            ${(isOwner || isAdmin) && t.status === 'REJECTED'
+                                ? `<button class="btn btn-primary" onclick="submitTeam(${t.id})">Resubmit for Approval</button>` : ''}
+                        </div>
+                    </div>
+                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--slate-400);">Team Members (${(t.members || []).length})</div>
+                    <div class="member-list">${membersHtml}</div>
+                    ${pendingSentHtml}
+                    ${(isOwner || isAdmin) ? `
+                        <div class="form-row" style="margin-top:0.5rem;">
+                            <div class="field" style="max-width:340px;">
+                                <label>Invite Registered Recruiter</label>
+                                <select id="inviteSelect-${t.id}"><option value="">Loading recruiters...</option></select>
+                            </div>
+                            <button class="btn" onclick="inviteToTeam(${t.id})">Send Invite</button>
+                        </div>
+                    ` : ''}
+                    ${sharedJobsSectionHtml}
+                `;
+                box.appendChild(block);
+
+                if (isOwner || isAdmin) {
+                    loadInvitableRecruiters(t.id);
+                }
+            }
+        }
+
+        async function loadInvitableRecruiters(teamId) {
+            const sel = document.getElementById(`inviteSelect-${teamId}`);
+            if (!sel) return;
+            try {
+                const res = await fetch(`/api/teams/${teamId}/invitable-recruiters`);
+                if (!res.ok) { sel.innerHTML = '<option value="">Unable to load recruiters</option>'; return; }
+                const recs = await res.json();
+                if (!recs.length) {
+                    sel.innerHTML = '<option value="">No other recruiters available to invite</option>';
+                    return;
+                }
+                sel.innerHTML = '<option value="">-- Choose a recruiter --</option>' + recs.map(r =>
+                    `<option value="${r.id}">${esc((r.firstName || '') + ' ' + (r.lastName || ''))} (@${esc(r.username)})</option>`
+                ).join('');
+            } catch (e) {
+                sel.innerHTML = '<option value="">Error loading recruiters</option>';
+            }
+        }
+
+        async function inviteToTeam(teamId) {
+            const sel = document.getElementById(`inviteSelect-${teamId}`);
+            if (!sel || !sel.value) { showAlert('Please select a recruiter to invite.', false); return; }
+            const res = await fetch(`/api/teams/${teamId}/invite`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ recruiterId: Number(sel.value) })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                showAlert('Invitation sent!', true);
+                await loadMyTeams();
+            } else {
+                showAlert(data.message || 'Could not send invitation.', false);
+            }
+        }
+
+        async function submitTeam(teamId) {
+            const res = await fetch(`/api/teams/${teamId}/submit`, { method: 'PUT' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                showAlert('Team submitted for administrator approval.', true);
+                await loadMyTeams();
+            } else {
+                showAlert(data.message || 'Could not submit team.', false);
+            }
+        }
+
+        async function shareSelectedJob(teamId) {
+            const sel = document.getElementById(`shareJobSelect-${teamId}`);
+            if (!sel || !sel.value) { showAlert('Please select a vacancy to share.', false); return; }
+            await assignJobToTeam(Number(sel.value), teamId);
+        }
+
+        async function assignJobToTeam(jobId, teamId) {
+            const res = await fetch(`/api/jobs/${jobId}/team`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ teamId: teamId })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                showAlert(teamId ? 'Vacancy shared with the team! All team members can now see it.' : 'Vacancy set back to Private.', true);
+                await loadAll();
+            } else {
+                showAlert(data.message || 'Could not update team sharing for this vacancy.', false);
+            }
+        }
+
+        async function removeMember(teamId, recruiterId) {
+            if (!confirm('Remove this member from the team?')) return;
+            const res = await fetch(`/api/teams/${teamId}/members/${recruiterId}`, { method: 'DELETE' });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                showAlert('Member removed.', true);
+                await loadMyTeams();
+            } else {
+                showAlert(data.message || 'Could not remove member.', false);
+            }
+        }
+
+        function showAlert(msg, ok) {
+            const el = document.getElementById('alertBanner');
+            el.className = 'alert-banner ' + (ok ? 'alert-success' : 'alert-error');
+            el.textContent = msg;
+            setTimeout(() => { el.className = 'alert-banner'; }, 4000);
+        }
+
+        function esc(s) {
+            if (!s) return '';
+            return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+    </script>
+</body>
+</html>

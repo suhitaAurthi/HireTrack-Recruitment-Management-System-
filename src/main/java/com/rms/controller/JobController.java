@@ -2,6 +2,7 @@ package com.rms.controller;
 
 import com.rms.dto.JobRequestDto;
 import com.rms.dto.JobResponseDto;
+import com.rms.entity.JobStatus;
 import com.rms.service.JobService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,10 +33,17 @@ public class JobController {
         return ResponseEntity.ok(jobService.searchActiveJobs(titleQuery, category, location, employmentType));
     }
 
-    /** Every vacancy, including unpublished, closed and expired ones. Used by the recruiter job list. */
+    /**
+     * Vacancies visible to the logged-in recruiter (own + approved team) or admin (all).
+     * Optional ?status= filter supports DRAFT, PUBLISHED, CLOSED, EXPIRED.
+     */
     @GetMapping("/manage")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
-    public ResponseEntity<List<JobResponseDto>> getAllJobs() {
+    public ResponseEntity<List<JobResponseDto>> getAllJobs(
+            @RequestParam(name = "status", required = false) JobStatus status) {
+        if (status != null) {
+            return ResponseEntity.ok(jobService.getAllJobs(status));
+        }
         return ResponseEntity.ok(jobService.getAllJobs());
     }
 
@@ -81,6 +89,16 @@ public class JobController {
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
     public ResponseEntity<JobResponseDto> reopenJob(@PathVariable Long id) {
         return ResponseEntity.ok(jobService.reopenJob(id));
+    }
+
+    /** Shares a vacancy with an admin-approved team (or makes it private when teamId is null). */
+    @PutMapping("/{id}/team")
+    @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
+    public ResponseEntity<JobResponseDto> assignTeam(
+            @PathVariable Long id,
+            @RequestBody(required = false) java.util.Map<String, Long> body) {
+        Long teamId = (body != null) ? body.get("teamId") : null;
+        return ResponseEntity.ok(jobService.assignTeam(id, teamId));
     }
 
     /** 204 when the vacancy was deleted; 200 with the vacancy when it was closed instead. */

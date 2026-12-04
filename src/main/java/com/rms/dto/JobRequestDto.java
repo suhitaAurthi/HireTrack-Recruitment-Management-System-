@@ -65,6 +65,9 @@ public class JobRequestDto {
             @NotBlank(message = "Skill cannot be blank")
             @Size(max = 50, message = "Skill must not exceed 50 characters") String> requiredSkills;
 
+    /** Optional approved recruiter team ID to share this vacancy with. Null keeps it private to the creator. */
+    private Long teamId;
+
     @JsonIgnore
     @AssertTrue(message = "Maximum salary cannot be lower than minimum salary")
     public boolean isSalaryRangeValid() {

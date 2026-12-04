@@ -139,6 +139,7 @@
                     <div><div class="fact-label">Experience</div><div class="fact-value" id="factExperience"></div></div>
                     <div><div class="fact-label">Education</div><div class="fact-value" id="factEducation"></div></div>
                     <div><div class="fact-label">Open positions</div><div class="fact-value" id="factPositions"></div></div>
+                    <div><div class="fact-label">Posted on</div><div class="fact-value" id="factPosted"></div></div>
                     <div><div class="fact-label">Apply by</div><div class="fact-value" id="factDeadline"></div></div>
                 </div>
             </section>
@@ -248,7 +249,8 @@
             setText('factExperience', job.minExperienceYears != null ? `${job.minExperienceYears}+ years` : 'Not specified');
             setText('factEducation', job.educationRequirement || 'Not specified');
             setText('factPositions', job.openPositions ?? 1);
-            setText('factDeadline', job.applicationDeadline || 'No deadline');
+            setText('factPosted', job.postedDateFormatted || formatDateDDMMYYYY(job.createdAt) || '—');
+            setText('factDeadline', job.deadlineFormatted || formatDateDDMMYYYY(job.applicationDeadline) || 'No deadline');
 
             setText('jobDescription', job.description);
             if (job.requirements) {
@@ -322,6 +324,17 @@
                 button.disabled = false;
                 button.textContent = 'Submit application';
             }
+        }
+
+        function formatDateDDMMYYYY(val) {
+            if (!val) return null;
+            const str = String(val);
+            const datePart = str.includes('T') ? str.split('T')[0] : str;
+            const parts = datePart.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return str;
         }
 
         function formatSalary(min, max) {

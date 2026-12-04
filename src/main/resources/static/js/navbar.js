@@ -18,19 +18,19 @@
                 font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
             }
             .ht-nav-content {
-                max-width: 1120px !important;
+                max-width: 1240px !important;
                 margin: 0 auto !important;
-                padding: 0 1.5rem !important;
+                padding: 0 1.25rem !important;
                 height: 60px !important;
                 display: flex !important;
                 align-items: center !important;
                 justify-content: space-between !important;
-                gap: 1rem !important;
+                gap: 0.75rem !important;
             }
             .ht-nav-left {
                 display: flex !important;
                 align-items: center !important;
-                gap: 1.25rem !important;
+                gap: 0.9rem !important;
                 min-width: 0 !important;
             }
             .ht-brand-link {
@@ -75,15 +75,30 @@
             }
             .ht-nav-link {
                 text-decoration: none !important;
-                font-size: 0.8125rem !important;
+                font-size: 0.8rem !important;
                 font-weight: 600 !important;
                 color: #64748b !important;
-                padding: 6px 11px !important;
+                padding: 6px 9px !important;
                 border-radius: 8px !important;
                 transition: all 0.15s ease !important;
                 white-space: nowrap !important;
                 display: inline-flex !important;
                 align-items: center !important;
+                gap: 5px !important;
+            }
+            .ht-nav-badge {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                min-width: 18px !important;
+                height: 18px !important;
+                padding: 0 5px !important;
+                border-radius: 9999px !important;
+                background: #2563eb !important;
+                color: #ffffff !important;
+                font-size: 0.68rem !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
             }
             .ht-nav-link:hover {
                 color: #0f172a !important;
@@ -183,6 +198,7 @@
     function getActiveSection(pathname) {
         if (pathname === '/admin.html') return 'admin';
         if (pathname.indexOf('/job/') === 0) return 'jobs';
+        if (pathname.indexOf('/team/') === 0) return 'teams';
         if (pathname.indexOf('/interview/ranking') === 0 || pathname.indexOf('/ranking') === 0) return 'rankings';
         if (pathname.indexOf('/interview/') === 0) return 'interviews';
         if (pathname.indexOf('/analytics/') === 0) return 'analytics';
@@ -208,12 +224,14 @@
 
         const adminLink = document.getElementById('adminNavLink');
         const jobManageLink = document.getElementById('jobManageNavLink');
+        const teamManageLink = document.getElementById('teamManageNavLink');
         const interviewLink = document.getElementById('interviewNavLink');
         const rankingsLink = document.getElementById('rankingsNavLink');
         const analyticsLink = document.getElementById('analyticsNavLink');
 
         if (adminLink) adminLink.classList.toggle('ht-nav-hidden', !isAdmin);
         if (jobManageLink) jobManageLink.classList.toggle('ht-nav-hidden', !isStaff);
+        if (teamManageLink) teamManageLink.classList.toggle('ht-nav-hidden', !isStaff);
         if (interviewLink) interviewLink.classList.toggle('ht-nav-hidden', !isStaff);
         if (rankingsLink) rankingsLink.classList.toggle('ht-nav-hidden', !isStaff);
         if (analyticsLink) analyticsLink.classList.toggle('ht-nav-hidden', !isStaff);
@@ -237,6 +255,7 @@
                         <a href="/dashboard.html" class="ht-nav-link ${active === 'dashboard' ? 'active' : ''}" id="dashboardNavLink">Dashboard</a>
                         <a href="/admin.html" class="ht-nav-link ht-nav-hidden ${active === 'admin' ? 'active' : ''}" id="adminNavLink">Admin Oversight</a>
                         <a href="/job/manage.html" class="ht-nav-link ht-nav-hidden ${active === 'jobs' ? 'active' : ''}" id="jobManageNavLink">Manage Jobs</a>
+                        <a href="/team/manage.html" class="ht-nav-link ht-nav-hidden ${active === 'teams' ? 'active' : ''}" id="teamManageNavLink">Teams<span class="ht-nav-badge ht-nav-hidden" id="teamInviteBadge">0</span></a>
                         <a href="/interview/list.html" class="ht-nav-link ht-nav-hidden ${active === 'interviews' ? 'active' : ''}" id="interviewNavLink">Interviews</a>
                         <a href="/interview/ranking.html" class="ht-nav-link ht-nav-hidden ${active === 'rankings' ? 'active' : ''}" id="rankingsNavLink">Rankings</a>
                         <a href="/analytics/dashboard" class="ht-nav-link ht-nav-hidden ${active === 'analytics' ? 'active' : ''}" id="analyticsNavLink">Analytics</a>
@@ -284,6 +303,19 @@
                     sessionStorage.setItem(NAV_CACHE_KEY, JSON.stringify(info));
                 } catch (e) {}
                 applyUserToNavbar(info);
+
+                if (role === 'RECRUITER' || role === 'ADMIN') {
+                    fetch('/api/teams/invitations/pending')
+                        .then(function (r) { return r.ok ? r.json() : []; })
+                        .then(function (invites) {
+                            const badge = document.getElementById('teamInviteBadge');
+                            if (badge && Array.isArray(invites) && invites.length > 0) {
+                                badge.textContent = String(invites.length);
+                                badge.classList.remove('ht-nav-hidden');
+                            }
+                        })
+                        .catch(function () {});
+                }
             })
             .catch(function () {});
     }
