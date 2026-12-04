@@ -1,0 +1,10 @@
+target/
+uploads/
+.git/
+.github/
+.idea/
+.vscode/
+ .vscode/
+*.iml
+monitoring/
+docker-compose.yml
