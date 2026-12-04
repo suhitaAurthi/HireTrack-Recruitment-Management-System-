@@ -1,0 +1,48 @@
+# Render Blueprint for HireTrack
+# Render dashboard -> New -> Blueprint -> pick this repo. Render creates the database and the
+# web service together and wires the database credentials into the app automatically.
+databases:
+  - name: hiretrack-db
+    plan: free
+    region: singapore
+    databaseName: hiretrack
+    user: hiretrack
+
+services:
+  - type: web
+    name: hiretrack
+    runtime: docker
+    plan: free
+    region: singapore          # must match the database region
+    branch: main               # the branch Render deploys from
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        fromDatabase:
+          name: hiretrack-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: hiretrack-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: hiretrack-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: hiretrack-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: hiretrack-db
+          property: password
+      # Credentials Prometheus / Grafana Cloud use to scrape /actuator/prometheus
+      - key: METRICS_USERNAME
+        value: prometheus
+      - key: METRICS_PASSWORD
+        generateValue: true
